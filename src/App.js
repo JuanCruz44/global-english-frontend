@@ -12,6 +12,8 @@ import Reportes from './pages/Reportes';
 import CrearProfesor from './pages/CrearProfesor';
 import Inscripcion from './pages/Inscripcion';
 import InscripcionPublica from './pages/InscripcionPublica';
+import PlanillasAsistencia from './pages/PlanillasAsistencia';
+import AsistenciaDetalle from './pages/AsistenciaDetalle';
 
 function RutaProtegida({ children }) {
   const token = localStorage.getItem('token');
@@ -39,6 +41,8 @@ function App() {
                 <Route path="/reportes" element={<Reportes />} />
                 <Route path="/profesores/nuevo" element={<CrearProfesor />} />
                 <Route path="/inscribir" element={<Inscripcion />} />
+                <Route path="/planillas-asistencia" element={<PlanillasAsistencia />} />
+                <Route path="/asistencias/:id_curso/:fecha" element={<AsistenciaDetalle />} />
               </Routes>
             </div>
           </RutaProtegida>
