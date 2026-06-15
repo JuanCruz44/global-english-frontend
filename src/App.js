@@ -12,7 +12,6 @@ import Reportes from './pages/Reportes';
 import CrearProfesor from './pages/CrearProfesor';
 import Inscripcion from './pages/Inscripcion';
 import InscripcionPublica from './pages/InscripcionPublica';
-import Pagos from './pages/Pagos';
 
 function RutaProtegida({ children }) {
   const token = localStorage.getItem('token');
@@ -22,10 +21,9 @@ function RutaProtegida({ children }) {
 function App() {
   return (
     <BrowserRouter>
-    // Esta va ANTES de la ruta del login, fuera de RutaProtegida
-<Route path="/inscripcion" element={<InscripcionPublica />} />
       <Routes>
         <Route path="/login" element={<Login />} />
+        <Route path="/inscripcion" element={<InscripcionPublica />} />
         <Route path="/*" element={
           <RutaProtegida>
             <Navbar />
@@ -41,7 +39,6 @@ function App() {
                 <Route path="/reportes" element={<Reportes />} />
                 <Route path="/profesores/nuevo" element={<CrearProfesor />} />
                 <Route path="/inscribir" element={<Inscripcion />} />
-                <Route path="/pagos" element={<Pagos />} />
               </Routes>
             </div>
           </RutaProtegida>
