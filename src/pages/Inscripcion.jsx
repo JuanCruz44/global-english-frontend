@@ -21,7 +21,7 @@ export default function Inscripcion() {
       return;
     }
     try {
-      await api.post('/inscripciones', form);
+      await api.post('/inscripciones/nueva', form);
       setExito('Alumno inscripto correctamente');
       setError('');
       setForm({ nombre: '', apellido: '', dni: '', email: '', telefono: '', id_curso: '' });

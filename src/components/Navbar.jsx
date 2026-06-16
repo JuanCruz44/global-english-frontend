@@ -16,7 +16,6 @@ export default function Navbar() {
         {rol === 'secretaria' && <>
           <Link to="/alumnos" className="hover:underline">Alumnos</Link>
           <Link to="/cursos" className="hover:underline">Cursos</Link>
-          <Link to="/inscripciones" className="hover:underline">Inscripciones</Link>
           <Link to="/pagos" className="hover:underline">Pagos</Link>
           <Link to="/planillas-asistencia" className="hover:underline">Planillas de Asistencia</Link>
           <Link to="/reportes" className="hover:underline">Reportes</Link>

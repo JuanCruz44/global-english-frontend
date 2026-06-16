@@ -35,6 +35,7 @@ export default function Alumnos() {
           <tr>
             <th className="p-3 text-left">Nombre</th>
             <th className="p-3 text-left">DNI</th>
+            <th className="p-3 text-left">Curso</th>
             <th className="p-3 text-left">Estado</th>
             <th className="p-3 text-left">Acciones</th>
           </tr>
@@ -44,6 +45,7 @@ export default function Alumnos() {
             <tr key={a.id_alumno} className="border-b hover:bg-gray-50">
               <td className="p-3">{a.nombre} {a.apellido}</td>
               <td className="p-3">{a.dni}</td>
+              <td className="p-3">{a.curso}</td>
               <td className="p-3">
                 <span className={`px-2 py-1 rounded text-sm ${a.estado === 'activo' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
                   {a.estado}
