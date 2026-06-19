@@ -44,17 +44,11 @@ function RegistrarPago() {
   const [mesSeleccionado, setMesSeleccionado] = useState('');
   const [exito, setExito] = useState('');
   const [error, setError] = useState('');
+  const [mesesAdeudados, setMesesAdeudados] = useState([]);
 
-  const generarMeses = () => {
-    const meses = [];
-    const hoy = new Date();
-    for (let i = -5; i <= 2; i++) {
-      const fecha = new Date(hoy.getFullYear(), hoy.getMonth() + i, 1);
-      const valor = `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, '0')}`;
-      const etiqueta = fecha.toLocaleString('es-AR', { month: 'long', year: 'numeric' });
-      meses.push({ valor, etiqueta });
-    }
-    return meses;
+  const formatearMes = (mes) => {
+    const [anio, m] = mes.split('-');
+    return new Date(anio, m - 1, 1).toLocaleString('es-AR', { month: 'long', year: 'numeric' });
   };
 
   const buscarAlumnos = async (valor) => {
@@ -74,10 +68,14 @@ function RegistrarPago() {
     setBusqueda(`${alumno.nombre} ${alumno.apellido}`);
     setSugerencias([]);
     setInscripcion(null);
+    setMesesAdeudados([]);
+    setMesSeleccionado('');
     setError('');
     try {
       const res = await api.get(`/inscripciones/alumno/${alumno.id_alumno}`);
       setInscripcion(res.data);
+      const resMeses = await api.get(`/pagos/meses-adeudados/${res.data.id_inscripcion}`);
+      setMesesAdeudados(resMeses.data);
     } catch (e) {
       setError(e.response?.data?.error || 'Este alumno no está inscripto en ningún curso');
     }
@@ -92,18 +90,27 @@ function RegistrarPago() {
         mes_correspondiente: mesSeleccionado,
         monto: inscripcion.Curso.cuota_mensual,
       });
-      const etiqueta = generarMeses().find(m => m.valor === mesSeleccionado)?.etiqueta;
-      setExito(`Pago de $${inscripcion.Curso.cuota_mensual} registrado para ${alumnoSeleccionado.nombre} ${alumnoSeleccionado.apellido} — ${etiqueta}`);
+      setExito(`Pago de $${inscripcion.Curso.cuota_mensual} registrado para ${alumnoSeleccionado.nombre} ${alumnoSeleccionado.apellido} — ${formatearMes(mesSeleccionado)}`);
       setError('');
-      setAlumnoSeleccionado(null);
-      setInscripcion(null);
-      setBusqueda('');
+
+      // Saca el mes recién pagado de la lista, sin recargar todo
+      const mesesRestantes = mesesAdeudados.filter(m => m !== mesSeleccionado);
+      setMesesAdeudados(mesesRestantes);
       setMesSeleccionado('');
+
+      if (mesesRestantes.length === 0) {
+        setAlumnoSeleccionado(null);
+        setInscripcion(null);
+        setBusqueda('');
+      }
+
       setTimeout(() => setExito(''), 5000);
-    } catch { setError('Error al registrar el pago'); }
+    } catch {
+      setError('Error al registrar el pago');
+    }
   };
 
-  const listo = alumnoSeleccionado && inscripcion && mesSeleccionado;
+  const listo = alumnoSeleccionado && inscripcion && mesSeleccionado && mesesAdeudados.length > 0;
 
   return (
     <div className="max-w-lg bg-white shadow rounded p-6">
@@ -135,15 +142,21 @@ function RegistrarPago() {
               <span className="text-blue-800 font-bold text-lg ml-2">${inscripcion.Curso.cuota_mensual}</span>
             </p>
           </div>
-          <div className="mb-6">
+         <div className="mb-6">
             <label className="block text-sm font-semibold mb-1">Mes correspondiente</label>
-            <select className="w-full border p-2 rounded" value={mesSeleccionado}
-              onChange={e => setMesSeleccionado(e.target.value)}>
-              <option value="">Seleccioná el mes</option>
-              {generarMeses().map(m => (
-                <option key={m.valor} value={m.valor}>{m.etiqueta}</option>
-              ))}
-            </select>
+            {mesesAdeudados.length === 0 ? (
+              <p className="text-green-600 bg-green-50 p-3 rounded text-sm">
+                Este alumno no tiene cuotas pendientes 🎉
+              </p>
+            ) : (
+              <select className="w-full border p-2 rounded" value={mesSeleccionado}
+                onChange={e => setMesSeleccionado(e.target.value)}>
+                <option value="">Seleccioná el mes</option>
+                {mesesAdeudados.map(m => (
+                  <option key={m} value={m}>{formatearMes(m)}</option>
+                ))}
+              </select>
+            )}
           </div>
         </>
       )}

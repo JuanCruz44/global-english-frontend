@@ -1,8 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import Login from './pages/Login';
-import Alumnos from './pages/Alumnos';
+import Inicio from './pages/Inicio';
 import AlumnoPerfil from './pages/AlumnoPerfil';
-import Cursos from './pages/Cursos';
 import CursoDetalle from './pages/CursoDetalle';
 import Navbar from './components/Navbar';
 import Inscripciones from './pages/Inscripciones';
@@ -31,9 +30,8 @@ function App() {
             <Navbar />
             <div className="p-6">
               <Routes>
-                <Route path="/alumnos" element={<Alumnos />} />
                 <Route path="/alumnos/:id" element={<AlumnoPerfil />} />
-                <Route path="/cursos" element={<Cursos />} />
+                <Route path="/alumnos" element={<Inicio />} />
                 <Route path="/cursos/:id" element={<CursoDetalle />} />
                 <Route path="/inscripciones" element={<Inscripciones />} />
                 <Route path="/pagos" element={<Pagos />} />
