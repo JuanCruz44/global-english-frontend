@@ -1,15 +1,25 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import api from '../services/api';
 
 export default function Pagos() {
+  const location = useLocation();
+  const navigate = useNavigate();
   const [pestana, setPestana] = useState('registrar');
+  const preset = location.state?.preset || null;
+
+  useEffect(() => {
+    if (preset) {
+      setPestana('registrar');
+      // Limpia el state para que un refresh no vuelva a precargar
+      navigate(location.pathname, { replace: true, state: {} });
+    }
+  }, []);
 
   return (
     <div>
       <h1 className="text-2xl font-bold text-blue-800 mb-4">Pagos</h1>
 
-      {/* Pestañas */}
       <div className="flex gap-2 mb-6 border-b">
         {[
           { id: 'registrar', label: 'Registrar pago' },
@@ -27,7 +37,7 @@ export default function Pagos() {
         ))}
       </div>
 
-      {pestana === 'registrar' && <RegistrarPago />}
+      {pestana === 'registrar' && <RegistrarPago preset={preset} />}
       {pestana === 'historial' && <HistorialPagos />}
       {pestana === 'morosidad' && <Morosidad />}
     </div>
@@ -36,7 +46,7 @@ export default function Pagos() {
 
 // ─── PESTAÑA 1: REGISTRAR PAGO ───────────────────────────────────────────────
 
-function RegistrarPago() {
+function RegistrarPago({ preset }) {
   const [busqueda, setBusqueda] = useState('');
   const [sugerencias, setSugerencias] = useState([]);
   const [alumnoSeleccionado, setAlumnoSeleccionado] = useState(null);
@@ -49,18 +59,6 @@ function RegistrarPago() {
   const formatearMes = (mes) => {
     const [anio, m] = mes.split('-');
     return new Date(anio, m - 1, 1).toLocaleString('es-AR', { month: 'long', year: 'numeric' });
-  };
-
-  const buscarAlumnos = async (valor) => {
-    setBusqueda(valor);
-    setAlumnoSeleccionado(null);
-    setInscripcion(null);
-    setError('');
-    if (!valor.trim()) return setSugerencias([]);
-    try {
-      const res = await api.get(`/alumnos/buscar?q=${valor}`);
-      setSugerencias(res.data);
-    } catch { setSugerencias([]); }
   };
 
   const seleccionarAlumno = async (alumno) => {
@@ -76,9 +74,35 @@ function RegistrarPago() {
       setInscripcion(res.data);
       const resMeses = await api.get(`/pagos/meses-adeudados/${res.data.id_inscripcion}`);
       setMesesAdeudados(resMeses.data);
+      return resMeses.data;
     } catch (e) {
       setError(e.response?.data?.error || 'Este alumno no está inscripto en ningún curso');
+      return [];
     }
+  };
+
+  // Si viene un preset (desde el perfil del alumno), precargar todo automáticamente
+  useEffect(() => {
+    if (preset) {
+      seleccionarAlumno({ id_alumno: preset.id_alumno, nombre: preset.nombre, apellido: preset.apellido })
+        .then((meses) => {
+          if (meses.includes(preset.mes)) {
+            setMesSeleccionado(preset.mes);
+          }
+        });
+    }
+  }, [preset]);
+
+  const buscarAlumnos = async (valor) => {
+    setBusqueda(valor);
+    setAlumnoSeleccionado(null);
+    setInscripcion(null);
+    setError('');
+    if (!valor.trim()) return setSugerencias([]);
+    try {
+      const res = await api.get(`/alumnos/buscar?q=${valor}`);
+      setSugerencias(res.data);
+    } catch { setSugerencias([]); }
   };
 
   const handlePago = async () => {
@@ -93,7 +117,6 @@ function RegistrarPago() {
       setExito(`Pago de $${inscripcion.Curso.cuota_mensual} registrado para ${alumnoSeleccionado.nombre} ${alumnoSeleccionado.apellido} — ${formatearMes(mesSeleccionado)}`);
       setError('');
 
-      // Saca el mes recién pagado de la lista, sin recargar todo
       const mesesRestantes = mesesAdeudados.filter(m => m !== mesSeleccionado);
       setMesesAdeudados(mesesRestantes);
       setMesSeleccionado('');
@@ -142,7 +165,7 @@ function RegistrarPago() {
               <span className="text-blue-800 font-bold text-lg ml-2">${inscripcion.Curso.cuota_mensual}</span>
             </p>
           </div>
-         <div className="mb-6">
+          <div className="mb-6">
             <label className="block text-sm font-semibold mb-1">Mes correspondiente</label>
             {mesesAdeudados.length === 0 ? (
               <p className="text-green-600 bg-green-50 p-3 rounded text-sm">
@@ -172,77 +195,38 @@ function RegistrarPago() {
 // ─── PESTAÑA 2: HISTORIAL ────────────────────────────────────────────────────
 
 function HistorialPagos() {
-  const [pagos, setPagos] = useState([]);
-  const [filtro, setFiltro] = useState('');
-  const [cargando, setCargando] = useState(true);
+  const [cursos, setCursos] = useState([]);
+  const navigate = useNavigate();
 
   useEffect(() => {
-    api.get('/pagos/historial').then(res => {
-      setPagos(res.data);
-      setCargando(false);
-    });
+    api.get('/cursos').then(res => setCursos(res.data));
   }, []);
-
-  const pagosFiltrados = pagos.filter(p => {
-    const nombre = `${p.Inscripcion?.Alumno?.nombre} ${p.Inscripcion?.Alumno?.apellido}`.toLowerCase();
-    const dni = p.Inscripcion?.Alumno?.dni || '';
-    const curso = p.Inscripcion?.Curso?.nombre?.toLowerCase() || '';
-    const q = filtro.toLowerCase();
-    return nombre.includes(q) || dni.includes(q) || curso.includes(q);
-  });
-
-  const formatearFecha = (fecha) => {
-    if (!fecha) return '—';
-    const [anio, mes, dia] = fecha.split('-');
-    return `${dia}/${mes}/${anio}`;
-  };
-
-  const formatearMes = (mes) => {
-    if (!mes) return '—';
-    const [anio, m] = mes.split('-');
-    const fecha = new Date(anio, m - 1, 1);
-    return fecha.toLocaleString('es-AR', { month: 'long', year: 'numeric' });
-  };
-
-  if (cargando) return <p className="text-gray-500">Cargando historial...</p>;
 
   return (
     <div>
-      <div className="mb-4">
-        <input className="border p-2 rounded w-80" placeholder="Filtrar por alumno, DNI o curso"
-          value={filtro} onChange={e => setFiltro(e.target.value)} />
+      <p className="text-gray-500 mb-4">Seleccioná un curso para ver el historial de pagos de sus alumnos</p>
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+        {cursos.map(c => (
+          <div key={c.id_curso}
+            onClick={() => navigate(`/pagos/historial/${c.id_curso}`)}
+            className="bg-white shadow rounded-lg p-4 cursor-pointer hover:shadow-md flex flex-col gap-2">
+            <div className="flex items-center justify-between">
+              <span className="text-blue-800 text-xl">📘</span>
+              <span className="text-xs text-gray-500">{c.cantidad_alumnos} alumnos</span>
+            </div>
+            <div>
+              <p className="font-medium">{c.nombre}</p>
+              <p className="text-sm text-gray-500">{c.nivel}</p>
+            </div>
+            <div className="flex items-center gap-2 mt-1">
+              <span className={`w-2 h-2 rounded-full ${c.alumnos_con_deuda > 0 ? 'bg-red-500' : 'bg-green-500'}`}></span>
+              <span className={`text-xs ${c.alumnos_con_deuda > 0 ? 'text-red-600' : 'text-gray-500'}`}>
+                {c.alumnos_con_deuda > 0 ? `${c.alumnos_con_deuda} con deuda` : 'Todos al día'}
+              </span>
+            </div>
+          </div>
+        ))}
       </div>
-
-      <div className="bg-white shadow rounded overflow-hidden">
-        <table className="w-full border-collapse">
-          <thead className="bg-blue-800 text-white">
-            <tr>
-              <th className="p-3 text-left">Alumno</th>
-              <th className="p-3 text-left">DNI</th>
-              <th className="p-3 text-left">Curso</th>
-              <th className="p-3 text-left">Mes</th>
-              <th className="p-3 text-left">Monto</th>
-              <th className="p-3 text-left">Fecha de pago</th>
-            </tr>
-          </thead>
-          <tbody>
-            {pagosFiltrados.length === 0 ? (
-              <tr><td colSpan={6} className="p-4 text-center text-gray-400">No hay pagos registrados</td></tr>
-            ) : pagosFiltrados.map(p => (
-              <tr key={p.id_pago} className="border-b hover:bg-gray-50">
-                <td className="p-3">{p.Inscripcion?.Alumno?.nombre} {p.Inscripcion?.Alumno?.apellido}</td>
-                <td className="p-3">{p.Inscripcion?.Alumno?.dni}</td>
-                <td className="p-3">{p.Inscripcion?.Curso?.nombre}</td>
-                <td className="p-3">{formatearMes(p.mes_correspondiente)}</td>
-                <td className="p-3 font-semibold">${p.monto}</td>
-                <td className="p-3">{formatearFecha(p.fecha_pago)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      <p className="text-sm text-gray-400 mt-3">{pagosFiltrados.length} registros</p>
     </div>
   );
 }

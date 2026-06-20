@@ -13,6 +13,7 @@ import Inscripcion from './pages/Inscripcion';
 import InscripcionPublica from './pages/InscripcionPublica';
 import PlanillasAsistencia from './pages/PlanillasAsistencia';
 import AsistenciaDetalle from './pages/AsistenciaDetalle';
+import HistorialCurso from './pages/HistorialCurso';
 
 function RutaProtegida({ children }) {
   const token = localStorage.getItem('token');
@@ -41,6 +42,7 @@ function App() {
                 <Route path="/inscribir" element={<Inscripcion />} />
                 <Route path="/planillas-asistencia" element={<PlanillasAsistencia />} />
                 <Route path="/asistencias/:id_curso/:fecha" element={<AsistenciaDetalle />} />
+                <Route path="/pagos/historial/:id" element={<HistorialCurso />} />
               </Routes>
             </div>
           </RutaProtegida>
