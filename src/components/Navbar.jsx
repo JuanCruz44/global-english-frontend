@@ -18,7 +18,7 @@ export default function Navbar() {
           <Link to="/pagos" className="hover:underline">Pagos</Link>
           <Link to="/planillas-asistencia" className="hover:underline">Planillas de Asistencia</Link>
           <Link to="/reportes" className="hover:underline">Reportes</Link>
-          <Link to="/profesores/nuevo" className="hover:underline">Crear Profesor</Link>
+          <Link to="/profesores/nuevo" className="hover:underline">Profesores</Link>
           <Link to="/inscribir" className="hover:underline">Inscribir Alumno</Link>
         </>}
         {rol === 'profesor' && <>

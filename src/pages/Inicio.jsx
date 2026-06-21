@@ -87,8 +87,16 @@ export default function Inicio() {
       </div>
 
       <div className="border-t pt-6">
-        <p className="text-lg font-semibold mb-1">Cursos</p>
-        <p className="text-sm text-gray-500 mb-4">Seleccioná un curso para ver sus alumnos</p>
+        <div className="flex justify-between items-center mb-4">
+          <div>
+            <p className="text-lg font-semibold mb-1">Cursos</p>
+            <p className="text-sm text-gray-500">Seleccioná un curso para ver sus alumnos</p>
+          </div>
+          <button onClick={() => navigate('/cursos/nuevo')}
+            className="bg-blue-800 text-white px-4 py-2 rounded hover:bg-blue-900 text-sm">
+            + Nuevo curso
+          </button>
+        </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
           {cursos.map(c => (

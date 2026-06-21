@@ -26,7 +26,7 @@ export default function CrearCurso() {
       await api.post('/cursos', form);
       setExito('Curso creado correctamente');
       setError('');
-      setTimeout(() => navigate('/cursos'), 1500);
+      setTimeout(() => navigate('/alumnos'), 1500);
     } catch {
       setError('Error al crear el curso');
     }

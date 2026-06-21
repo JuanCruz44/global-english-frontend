@@ -17,6 +17,7 @@ import HistorialCurso from './pages/HistorialCurso';
 import PlanillasCurso from './pages/PlanillasCurso';
 import PlanillasMes from './pages/PlanillasMes';
 import Comprobante from './pages/Comprobante';
+import CrearCurso from './pages/CrearCurso';
 
 function RutaProtegida({ children }) {
   const token = localStorage.getItem('token');
@@ -37,6 +38,7 @@ function App() {
                 <Route path="/alumnos/:id" element={<AlumnoPerfil />} />
                 <Route path="/alumnos" element={<Inicio />} />
                 <Route path="/cursos/:id" element={<CursoDetalle />} />
+                <Route path="/cursos/nuevo" element={<CrearCurso />} />
                 <Route path="/inscripciones" element={<Inscripciones />} />
                 <Route path="/pagos" element={<Pagos />} />
                 <Route path="/asistencias" element={<Asistencias />} />
