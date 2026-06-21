@@ -55,6 +55,8 @@ function RegistrarPago({ preset }) {
   const [exito, setExito] = useState('');
   const [error, setError] = useState('');
   const [mesesAdeudados, setMesesAdeudados] = useState([]);
+  const [pagadoPor, setPagadoPor] = useState('');
+  const navigate = useNavigate();
 
   const formatearMes = (mes) => {
     const [anio, m] = mes.split('-');
@@ -109,25 +111,13 @@ function RegistrarPago({ preset }) {
     if (!alumnoSeleccionado || !inscripcion) return setError('Seleccioná un alumno primero');
     if (!mesSeleccionado) return setError('Seleccioná el mes correspondiente al pago');
     try {
-      await api.post('/pagos', {
+      const res = await api.post('/pagos', {
         id_inscripcion: inscripcion.id_inscripcion,
         mes_correspondiente: mesSeleccionado,
         monto: inscripcion.Curso.cuota_mensual,
+        pagado_por: pagadoPor || null
       });
-      setExito(`Pago de $${inscripcion.Curso.cuota_mensual} registrado para ${alumnoSeleccionado.nombre} ${alumnoSeleccionado.apellido} — ${formatearMes(mesSeleccionado)}`);
-      setError('');
-
-      const mesesRestantes = mesesAdeudados.filter(m => m !== mesSeleccionado);
-      setMesesAdeudados(mesesRestantes);
-      setMesSeleccionado('');
-
-      if (mesesRestantes.length === 0) {
-        setAlumnoSeleccionado(null);
-        setInscripcion(null);
-        setBusqueda('');
-      }
-
-      setTimeout(() => setExito(''), 5000);
+      navigate(`/comprobante/${res.data.id_pago}`);
     } catch {
       setError('Error al registrar el pago');
     }
@@ -164,6 +154,15 @@ function RegistrarPago({ preset }) {
             <p><span className="font-semibold">Monto a cobrar:</span>
               <span className="text-blue-800 font-bold text-lg ml-2">${inscripcion.Curso.cuota_mensual}</span>
             </p>
+          </div>
+          <div className="mb-4">
+            <label className="block text-sm font-semibold mb-1">¿Quién realiza el pago? <span className="text-gray-400 font-normal">(opcional)</span></label>
+            <input
+              className="w-full border p-2 rounded"
+              placeholder="Nombre de quien abona la cuota"
+              value={pagadoPor}
+              onChange={e => setPagadoPor(e.target.value)}
+            />
           </div>
           <div className="mb-6">
             <label className="block text-sm font-semibold mb-1">Mes correspondiente</label>
