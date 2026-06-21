@@ -1,17 +1,25 @@
 import { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import api from '../services/api';
 
 export default function AsistenciaDetalle() {
   const { id_curso, fecha } = useParams();
+  const navigate = useNavigate();
   const [lista, setLista] = useState([]);
 
   useEffect(() => {
     api.get(`/asistencias/curso/${id_curso}/fecha/${fecha}`).then(res => setLista(res.data.alumnos));
   }, [id_curso, fecha]);
 
+  const mes = fecha.slice(0, 7);
+
   return (
     <div>
+      <button onClick={() => navigate(`/planillas-asistencia/${id_curso}/${mes}`)}
+        className="text-sm text-blue-800 hover:underline mb-4 inline-block">
+        ← Volver al mes
+      </button>
+
       <h1 className="text-2xl font-bold text-blue-800 mb-4">Asistencia del {fecha}</h1>
       <table className="w-full bg-white shadow rounded border-collapse">
         <thead className="bg-blue-800 text-white">

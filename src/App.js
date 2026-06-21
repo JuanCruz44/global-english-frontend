@@ -14,6 +14,9 @@ import InscripcionPublica from './pages/InscripcionPublica';
 import PlanillasAsistencia from './pages/PlanillasAsistencia';
 import AsistenciaDetalle from './pages/AsistenciaDetalle';
 import HistorialCurso from './pages/HistorialCurso';
+import PlanillasCurso from './pages/PlanillasCurso';
+import PlanillasMes from './pages/PlanillasMes';
+import Comprobante from './pages/Comprobante';
 
 function RutaProtegida({ children }) {
   const token = localStorage.getItem('token');
@@ -43,6 +46,9 @@ function App() {
                 <Route path="/planillas-asistencia" element={<PlanillasAsistencia />} />
                 <Route path="/asistencias/:id_curso/:fecha" element={<AsistenciaDetalle />} />
                 <Route path="/pagos/historial/:id" element={<HistorialCurso />} />
+                <Route path="/planillas-asistencia/:id_curso" element={<PlanillasCurso />} />
+                <Route path="/planillas-asistencia/:id_curso/:mes" element={<PlanillasMes />} />
+                <Route path="/comprobante/:id_pago" element={<Comprobante />} />
               </Routes>
             </div>
           </RutaProtegida>

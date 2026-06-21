@@ -3,41 +3,34 @@ import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
 
 export default function PlanillasAsistencia() {
-  const [listas, setListas] = useState([]);
+  const [cursos, setCursos] = useState([]);
   const navigate = useNavigate();
 
   useEffect(() => {
-    api.get('/asistencias/listas').then(res => setListas(res.data));
+    api.get('/asistencias/planillas/cursos').then(res => setCursos(res.data));
   }, []);
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-blue-800 mb-4">Planillas de Asistencia</h1>
-      <table className="w-full bg-white shadow rounded border-collapse">
-        <thead className="bg-blue-800 text-white">
-          <tr>
-            <th className="p-3 text-left">Curso</th>
-            <th className="p-3 text-left">Fecha</th>
-            <th className="p-3 text-left">Cerrada el</th>
-            <th className="p-3 text-left">Acciones</th>
-          </tr>
-        </thead>
-        <tbody>
-          {listas.map(l => (
-            <tr key={l.id_lista} className="border-b hover:bg-gray-50">
-              <td className="p-3">{l.Curso?.nombre}</td>
-              <td className="p-3">{l.fecha}</td>
-              <td className="p-3">{new Date(l.fecha_cierre).toLocaleString()}</td>
-              <td className="p-3">
-                <button onClick={() => navigate(`/asistencias/${l.id_curso}/${l.fecha}`)}
-                  className="bg-blue-100 text-blue-800 px-3 py-1 rounded hover:bg-blue-200">
-                  Ver detalle
-                </button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <h1 className="text-2xl font-bold text-blue-800 mb-2">Planillas de Asistencia</h1>
+      <p className="text-gray-500 mb-4">Seleccioná un curso para ver sus planillas, organizadas por mes</p>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+        {cursos.map(c => (
+          <div key={c.id_curso}
+            onClick={() => navigate(`/planillas-asistencia/${c.id_curso}`)}
+            className="bg-white shadow rounded-lg p-4 cursor-pointer hover:shadow-md flex flex-col gap-2">
+            <div className="flex items-center justify-between">
+              <span className="text-blue-800 text-xl">📋</span>
+              <span className="text-xs text-gray-500">{c.cantidad_planillas} planillas</span>
+            </div>
+            <div>
+              <p className="font-medium">{c.nombre}</p>
+              <p className="text-sm text-gray-500">{c.nivel}</p>
+            </div>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

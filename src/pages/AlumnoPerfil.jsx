@@ -8,10 +8,12 @@ export default function AlumnoPerfil() {
   const [alumno, setAlumno] = useState(null);
   const [inscripcion, setInscripcion] = useState(null);
   const [resumenPagos, setResumenPagos] = useState(null);
+  const [estadisticasAsistencia, setEstadisticasAsistencia] = useState(null);
   const [cursos, setCursos] = useState([]);
   const [editando, setEditando] = useState(false);
   const [cambiandoCurso, setCambiandoCurso] = useState(false);
   const [nuevoCurso, setNuevoCurso] = useState('');
+  const [asistenciaMensual, setAsistenciaMensual] = useState([]);
   const [form, setForm] = useState({});
   const [exito, setExito] = useState('');
   const [error, setError] = useState('');
@@ -36,9 +38,23 @@ export default function AlumnoPerfil() {
       } catch {
         setResumenPagos(null);
       }
+
+      try {
+        const resAsistencia = await api.get(`/asistencias/resumen/${resInscripcion.data.id_inscripcion}`);
+        setEstadisticasAsistencia(resAsistencia.data);
+      } catch {
+        setEstadisticasAsistencia(null);
+      }
+      try {
+        const resMensual = await api.get(`/asistencias/resumen-mensual/${resInscripcion.data.id_inscripcion}`);
+        setAsistenciaMensual(resMensual.data);
+      } catch {
+        setAsistenciaMensual([]);
+      }
     } catch {
       setInscripcion(null);
       setResumenPagos(null);
+      setEstadisticasAsistencia(null);
     }
   };
 
@@ -98,6 +114,12 @@ export default function AlumnoPerfil() {
   const formatearMes = (mes) => {
     const [anio, m] = mes.split('-');
     return new Date(anio, m - 1, 1).toLocaleString('es-AR', { month: 'long', year: 'numeric' });
+  };
+
+  const formatearFechaCorta = (fecha) => {
+    if (!fecha) return 'Nunca asistió';
+    const [anio, mes, dia] = fecha.split('-');
+    return `${dia}/${mes}/${anio}`;
   };
 
   if (!alumno) return <p className="text-gray-500">Cargando...</p>;
@@ -242,7 +264,7 @@ export default function AlumnoPerfil() {
           )}
         </div>
 
-        {/* ── Columna derecha: estado de pagos ── */}
+        {/* ── Columna derecha: estado de pagos + asistencia ── */}
         <div className="bg-white shadow rounded p-6 h-fit">
           <p className="text-xl font-bold text-blue-800 mb-4">Estado de pagos</p>
 
@@ -293,22 +315,100 @@ export default function AlumnoPerfil() {
                 </>
               )}
 
-              {resumenPagos.meses_pagados?.length > 0 && (
+              {resumenPagos.pagos_realizados?.length > 0 && (
                 <div className="border-t pt-4">
-                  <p className="text-sm font-semibold mb-2 text-gray-600">Historial de meses pagados</p>
+                  <p className="text-sm font-semibold mb-2 text-gray-600">
+                    Historial de meses pagados <span className="text-gray-400 font-normal">(click para ver comprobante)</span>
+                  </p>
                   <div className="flex flex-wrap gap-2">
-                    {resumenPagos.meses_pagados.map(mes => (
-                      <span key={mes} className="bg-green-50 text-green-700 px-3 py-1 rounded-full text-sm">
-                        {formatearMes(mes)}
-                      </span>
+                    {resumenPagos.pagos_realizados.map(p => (
+                      <button key={p.id_pago}
+                        onClick={() => navigate(`/comprobante/${p.id_pago}`)}
+                        className="bg-green-50 text-green-700 px-3 py-1 rounded-full text-sm hover:bg-green-600 hover:text-white transition-colors">
+                        {formatearMes(p.mes)}
+                      </button>
                     ))}
                   </div>
                 </div>
               )}
             </>
           )}
-        </div>
 
+          {/* Asistencia al curso */}
+          {estadisticasAsistencia && (
+            <div className="border-t pt-4 mt-4">
+              <p className="font-semibold mb-3">Asistencia al curso</p>
+
+              {estadisticasAsistencia.clases_dictadas === 0 ? (
+                <p className="text-gray-400 text-sm">Todavía no se cerró ninguna planilla de asistencia para este curso.</p>
+              ) : (
+                <>
+                  <div className="grid grid-cols-3 gap-2 mb-3">
+                    <div className="bg-blue-50 rounded-lg p-3 text-center">
+                      <p className="text-xl font-bold text-blue-800">{estadisticasAsistencia.clases_dictadas}</p>
+                      <p className="text-xs text-blue-600">Clases dictadas</p>
+                    </div>
+                    <div className="bg-green-50 rounded-lg p-3 text-center">
+                      <p className="text-xl font-bold text-green-700">{estadisticasAsistencia.clases_asistidas}</p>
+                      <p className="text-xs text-green-600">Asistió</p>
+                    </div>
+                    <div className="bg-red-50 rounded-lg p-3 text-center">
+                      <p className="text-xl font-bold text-red-700">{estadisticasAsistencia.clases_ausentes}</p>
+                      <p className="text-xs text-red-600">Faltó</p>
+                    </div>
+                  </div>
+
+                  <div className="mb-2">
+                    <div className="flex items-center justify-between text-sm mb-1">
+                      <span className="text-gray-600">Porcentaje de asistencia</span>
+                      <span className={`font-bold ${estadisticasAsistencia.porcentaje_asistencia >= 70 ? 'text-green-700' : 'text-red-700'}`}>
+                        {estadisticasAsistencia.porcentaje_asistencia}%
+                      </span>
+                    </div>
+                    <div className="w-full bg-gray-200 rounded-full h-2">
+                      <div
+                        className={`h-2 rounded-full ${estadisticasAsistencia.porcentaje_asistencia >= 70 ? 'bg-green-500' : 'bg-red-500'}`}
+                        style={{ width: `${estadisticasAsistencia.porcentaje_asistencia}%` }}
+                      ></div>
+                    </div>
+                  </div>
+
+                  <p className="text-sm text-gray-500 mt-2">
+                    Última clase a la que asistió: <span className="font-medium text-gray-700">{formatearFechaCorta(estadisticasAsistencia.ultima_asistencia)}</span>
+                  </p>
+
+                  {!resumenPagos?.al_dia && estadisticasAsistencia.porcentaje_asistencia < 50 && (
+                    <p className="bg-yellow-50 text-yellow-700 text-sm px-3 py-2 rounded mt-3 font-medium">
+                      ⚠ Este alumno debe cuotas y tiene baja asistencia. Podría evaluarse una baja.
+                    </p>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+          {asistenciaMensual.length > 0 && (
+            <div className="border-t pt-4 mt-4">
+              <p className="font-semibold mb-3">Asistencia por mes</p>
+              <div className="flex flex-col gap-2">
+                {asistenciaMensual.slice().reverse().map(m => {
+                  const [anio, mm] = m.mes.split('-');
+                  const etiqueta = new Date(anio, mm - 1, 1).toLocaleString('es-AR', { month: 'long', year: 'numeric' });
+                  return (
+                    <div key={m.mes} className="flex items-center justify-between bg-gray-50 rounded-lg px-4 py-2">
+                      <p className="text-sm capitalize">{etiqueta}</p>
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm text-gray-500">{m.clases_asistidas}/{m.clases_dictadas} clases</span>
+                        <span className={`text-xs px-2 py-1 rounded-full font-semibold ${m.porcentaje_asistencia >= 70 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+                          {m.porcentaje_asistencia}%
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
