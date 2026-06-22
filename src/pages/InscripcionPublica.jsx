@@ -9,7 +9,7 @@ export default function InscripcionPublica() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    fetch('http://localhost:3000/cursos')
+    fetch('http://localhost:3000/cursos/publico/lista')
       .then(res => res.json())
       .then(data => setCursos(data))
       .catch(() => setCursos([]));

@@ -8,7 +8,7 @@ import Inscripciones from './pages/Inscripciones';
 import Pagos from './pages/Pagos';
 import Asistencias from './pages/Asistencias';
 import Reportes from './pages/Reportes';
-import CrearProfesor from './pages/CrearProfesor';
+import Profesores from './pages/CrearProfesor';
 import Inscripcion from './pages/Inscripcion';
 import InscripcionPublica from './pages/InscripcionPublica';
 import PlanillasAsistencia from './pages/PlanillasAsistencia';
@@ -18,6 +18,7 @@ import PlanillasCurso from './pages/PlanillasCurso';
 import PlanillasMes from './pages/PlanillasMes';
 import Comprobante from './pages/Comprobante';
 import CrearCurso from './pages/CrearCurso';
+import ProfesorPerfil from './pages/ProfesorPerfil';
 
 function RutaProtegida({ children }) {
   const token = localStorage.getItem('token');
@@ -43,7 +44,8 @@ function App() {
                 <Route path="/pagos" element={<Pagos />} />
                 <Route path="/asistencias" element={<Asistencias />} />
                 <Route path="/reportes" element={<Reportes />} />
-                <Route path="/profesores/nuevo" element={<CrearProfesor />} />
+                <Route path="/profesores/nuevo" element={<Profesores />} />
+                <Route path="/profesores/:id" element={<ProfesorPerfil />} />
                 <Route path="/inscribir" element={<Inscripcion />} />
                 <Route path="/planillas-asistencia" element={<PlanillasAsistencia />} />
                 <Route path="/asistencias/:id_curso/:fecha" element={<AsistenciaDetalle />} />
