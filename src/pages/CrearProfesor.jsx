@@ -1,6 +1,9 @@
 import { useState, useEffect } from 'react';
 import api from '../services/api';
 import { useNavigate } from 'react-router-dom';
+import { validarNombre, validarDni, validarEmail, validarTelefono, validarUsuario, validarContrasena, soloDigitos } from '../utils/validaciones';
+import { usePaginacion } from '../hooks/usePaginacion';
+import Paginacion from '../components/Paginacion';
 
 export default function Profesores() {
   const [pestana, setPestana] = useState('lista');
@@ -37,6 +40,7 @@ function ListaProfesores() {
   const navigate = useNavigate();
   const [profesores, setProfesores] = useState([]);
   const [cargando, setCargando] = useState(true);
+  const [filtro, setFiltro] = useState('');
 
   useEffect(() => { cargarProfesores(); }, []);
 
@@ -44,6 +48,18 @@ function ListaProfesores() {
     const res = await api.get('/profesores');
     setProfesores(res.data);
     setCargando(false);
+  };
+
+  const profesoresFiltrados = profesores.filter(p => {
+    const q = filtro.toLowerCase();
+    return `${p.nombre} ${p.apellido}`.toLowerCase().includes(q) || (p.dni || '').includes(q) || (p.email || '').toLowerCase().includes(q);
+  });
+
+  const { pagina, setPagina, totalPaginas, itemsPagina: profesoresPagina } = usePaginacion(profesoresFiltrados, 8);
+
+  const handleFiltro = (valor) => {
+    setFiltro(valor);
+    setPagina(1);
   };
 
   const darDeBaja = async (id) => {
@@ -82,8 +98,11 @@ function ListaProfesores() {
       {profesores.length === 0 ? (
         <p className="text-gray-400 text-sm">No hay profesores registrados todavía.</p>
       ) : (
+        <>
+        <input className="border p-2 rounded w-80 mb-3" placeholder="Filtrar por nombre, DNI o email"
+          value={filtro} onChange={e => handleFiltro(e.target.value)} />
         <div className="flex flex-col gap-2">
-          {profesores.map(p => (
+          {profesoresPagina.map(p => (
             <div key={p.id_profesor}
               className="bg-white shadow rounded-lg px-5 py-4 flex items-center gap-4 cursor-pointer hover:shadow-md"
               onClick={() => navigate(`/profesores/${p.id_profesor}`)}>
@@ -121,6 +140,13 @@ function ListaProfesores() {
             </div>
           ))}
         </div>
+        <Paginacion
+          pagina={pagina}
+          totalPaginas={totalPaginas}
+          onCambiar={setPagina}
+          resumen={`${profesoresFiltrados.length} ${profesoresFiltrados.length === 1 ? 'profesor' : 'profesores'}`}
+        />
+        </>
       )}
     </div>
   );
@@ -132,14 +158,31 @@ function CrearProfesor({ onCreado }) {
   const [form, setForm] = useState({
     nombre: '', apellido: '', dni: '', email: '', telefono: '', usuario: '', contrasena: ''
   });
+  const [errores, setErrores] = useState({});
   const [exito, setExito] = useState('');
   const [error, setError] = useState('');
 
-  const handleChange = e => setForm({ ...form, [e.target.name]: e.target.value });
+  const handleChange = e => {
+    let { name, value } = e.target;
+    if (name === 'dni' || name === 'telefono') value = soloDigitos(value);
+    setForm({ ...form, [name]: value });
+  };
+
+  const validar = () => ({
+    nombre: validarNombre(form.nombre, 'nombre'),
+    apellido: validarNombre(form.apellido, 'apellido'),
+    dni: validarDni(form.dni),
+    email: validarEmail(form.email),
+    telefono: validarTelefono(form.telefono),
+    usuario: validarUsuario(form.usuario),
+    contrasena: validarContrasena(form.contrasena)
+  });
 
   const handleSubmit = async () => {
-    if (!form.nombre || !form.apellido || !form.usuario || !form.contrasena) {
-      setError('Nombre, apellido, usuario y contraseña son obligatorios');
+    const nuevosErrores = validar();
+    setErrores(nuevosErrores);
+    if (Object.values(nuevosErrores).some(Boolean)) {
+      setError('Revisá los campos marcados en rojo');
       return;
     }
     try {
@@ -147,6 +190,7 @@ function CrearProfesor({ onCreado }) {
       setExito('Profesor creado correctamente. Redirigiendo a la lista...');
       setError('');
       setForm({ nombre: '', apellido: '', dni: '', email: '', telefono: '', usuario: '', contrasena: '' });
+      setErrores({});
       setTimeout(() => {
         setExito('');
         onCreado();
@@ -156,6 +200,9 @@ function CrearProfesor({ onCreado }) {
     }
   };
 
+  const claseInput = (campo) =>
+    `w-full border p-2 rounded ${errores[campo] ? 'border-red-500' : ''}`;
+
   return (
     <div className="max-w-lg bg-white shadow rounded p-6">
       {exito && <p className="text-green-600 bg-green-50 p-3 rounded mb-4">{exito}</p>}
@@ -164,38 +211,45 @@ function CrearProfesor({ onCreado }) {
       <div className="flex flex-col gap-4">
         <div>
           <label className="block text-sm font-semibold mb-1">Nombre</label>
-          <input name="nombre" value={form.nombre} className="w-full border p-2 rounded"
+          <input name="nombre" value={form.nombre} className={claseInput('nombre')}
             placeholder="Nombre" onChange={handleChange} />
+          {errores.nombre && <p className="text-red-500 text-xs mt-1">{errores.nombre}</p>}
         </div>
         <div>
           <label className="block text-sm font-semibold mb-1">Apellido</label>
-          <input name="apellido" value={form.apellido} className="w-full border p-2 rounded"
+          <input name="apellido" value={form.apellido} className={claseInput('apellido')}
             placeholder="Apellido" onChange={handleChange} />
+          {errores.apellido && <p className="text-red-500 text-xs mt-1">{errores.apellido}</p>}
         </div>
         <div>
           <label className="block text-sm font-semibold mb-1">DNI</label>
-          <input name="dni" value={form.dni} className="w-full border p-2 rounded"
+          <input name="dni" value={form.dni} inputMode="numeric" className={claseInput('dni')}
             placeholder="DNI" onChange={handleChange} />
+          {errores.dni && <p className="text-red-500 text-xs mt-1">{errores.dni}</p>}
         </div>
         <div>
-          <label className="block text-sm font-semibold mb-1">Email</label>
-          <input name="email" value={form.email} className="w-full border p-2 rounded"
+          <label className="block text-sm font-semibold mb-1">Email <span className="text-gray-400 font-normal">(opcional)</span></label>
+          <input name="email" value={form.email} className={claseInput('email')}
             placeholder="Email" onChange={handleChange} />
+          {errores.email && <p className="text-red-500 text-xs mt-1">{errores.email}</p>}
         </div>
         <div>
-          <label className="block text-sm font-semibold mb-1">Teléfono</label>
-          <input name="telefono" value={form.telefono} className="w-full border p-2 rounded"
+          <label className="block text-sm font-semibold mb-1">Teléfono <span className="text-gray-400 font-normal">(opcional)</span></label>
+          <input name="telefono" value={form.telefono} inputMode="numeric" className={claseInput('telefono')}
             placeholder="Teléfono" onChange={handleChange} />
+          {errores.telefono && <p className="text-red-500 text-xs mt-1">{errores.telefono}</p>}
         </div>
         <div>
           <label className="block text-sm font-semibold mb-1">Usuario</label>
-          <input name="usuario" value={form.usuario} className="w-full border p-2 rounded"
+          <input name="usuario" value={form.usuario} className={claseInput('usuario')}
             placeholder="Usuario para el login" onChange={handleChange} />
+          {errores.usuario && <p className="text-red-500 text-xs mt-1">{errores.usuario}</p>}
         </div>
         <div>
           <label className="block text-sm font-semibold mb-1">Contraseña</label>
-          <input name="contrasena" type="password" value={form.contrasena} className="w-full border p-2 rounded"
+          <input name="contrasena" type="password" value={form.contrasena} className={claseInput('contrasena')}
             placeholder="Contraseña" onChange={handleChange} />
+          {errores.contrasena && <p className="text-red-500 text-xs mt-1">{errores.contrasena}</p>}
         </div>
       </div>
 

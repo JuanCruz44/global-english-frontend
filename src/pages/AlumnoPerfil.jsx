@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import api from '../services/api';
+import { validarNombre, validarDni, validarEmail, validarTelefono, soloDigitos } from '../utils/validaciones';
 
 export default function AlumnoPerfil() {
   const { id } = useParams();
@@ -17,10 +18,13 @@ export default function AlumnoPerfil() {
   const [form, setForm] = useState({});
   const [exito, setExito] = useState('');
   const [error, setError] = useState('');
+  const [mesesPagoSel, setMesesPagoSel] = useState([]);
+  const [erroresEdit, setErroresEdit] = useState({});
 
   useEffect(() => {
     cargarDatos();
     api.get('/cursos').then(res => setCursos(res.data));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
   const cargarDatos = async () => {
@@ -58,13 +62,31 @@ export default function AlumnoPerfil() {
     }
   };
 
-  const handleChange = e => setForm({ ...form, [e.target.name]: e.target.value });
+  const handleChange = e => {
+    let { name, value } = e.target;
+    if (name === 'dni' || name === 'telefono') value = soloDigitos(value);
+    setForm({ ...form, [name]: value });
+  };
 
   const handleGuardar = async () => {
+    const nuevosErrores = {
+      nombre: validarNombre(form.nombre, 'nombre'),
+      apellido: validarNombre(form.apellido, 'apellido'),
+      dni: validarDni(form.dni),
+      email: validarEmail(form.email),
+      telefono: validarTelefono(form.telefono)
+    };
+    setErroresEdit(nuevosErrores);
+    if (Object.values(nuevosErrores).some(Boolean)) {
+      setError('Revisá los campos marcados en rojo');
+      return;
+    }
     try {
       await api.put(`/alumnos/${id}`, form);
       setAlumno(form);
       setEditando(false);
+      setError('');
+      setErroresEdit({});
       setExito('Alumno actualizado correctamente');
       setTimeout(() => setExito(''), 3000);
     } catch {
@@ -73,7 +95,7 @@ export default function AlumnoPerfil() {
   };
 
   const handleCambiarCurso = async () => {
-    if (!nuevoCurso || nuevoCurso == inscripcion?.id_curso) {
+    if (!nuevoCurso || String(nuevoCurso) === String(inscripcion?.id_curso)) {
       setError('Seleccioná un curso distinto al actual');
       return;
     }
@@ -92,14 +114,47 @@ export default function AlumnoPerfil() {
     }
   };
 
-  const irARegistrarPago = (mes) => {
+  const handleEliminar = async () => {
+    if (!window.confirm('¿Eliminar este alumno permanentemente? Esta acción no se puede deshacer.')) return;
+    try {
+      await api.delete(`/alumnos/${id}/permanente`);
+      navigate('/alumnos');
+    } catch {
+      setError('Error al eliminar el alumno. Verificá que no tenga inscripciones asociadas.');
+    }
+  };
+
+  const toggleMesPago = (mes) => {
+    setMesesPagoSel(prev =>
+      prev.includes(mes) ? prev.filter(m => m !== mes) : [...prev, mes]
+    );
+  };
+
+  // Agrupa los pagos que se registraron juntos (misma fecha y quien pagó)
+  const agruparPagos = (pagos) => {
+    const grupos = [];
+    const indicePorClave = {};
+    pagos.forEach(p => {
+      const clave = `${p.fecha_pago}|${p.pagado_por || ''}`;
+      if (indicePorClave[clave] === undefined) {
+        indicePorClave[clave] = grupos.length;
+        grupos.push({ ids: [], meses: [] });
+      }
+      const g = grupos[indicePorClave[clave]];
+      g.ids.push(p.id_pago);
+      g.meses.push(p.mes);
+    });
+    return grupos;
+  };
+
+  const irARegistrarPago = (meses) => {
     navigate('/pagos', {
       state: {
         preset: {
           id_alumno: alumno.id_alumno,
           nombre: alumno.nombre,
           apellido: alumno.apellido,
-          mes
+          meses
         }
       }
     });
@@ -213,34 +268,43 @@ export default function AlumnoPerfil() {
                   className="bg-gray-200 text-gray-700 px-4 py-2 rounded hover:bg-gray-300">
                   Volver
                 </button>
+                <button onClick={handleEliminar}
+                  className="bg-red-500 text-white px-4 py-2 rounded hover:bg-red-600">
+                  Eliminar alumno
+                </button>
               </div>
             </div>
           ) : (
             <div className="flex flex-col gap-4">
               <div>
                 <label className="block text-sm font-semibold mb-1">Nombre</label>
-                <input name="nombre" defaultValue={alumno.nombre}
-                  className="w-full border p-2 rounded" onChange={handleChange} />
+                <input name="nombre" value={form.nombre || ''}
+                  className={`w-full border p-2 rounded ${erroresEdit.nombre ? 'border-red-500' : ''}`} onChange={handleChange} />
+                {erroresEdit.nombre && <p className="text-red-500 text-xs mt-1">{erroresEdit.nombre}</p>}
               </div>
               <div>
                 <label className="block text-sm font-semibold mb-1">Apellido</label>
-                <input name="apellido" defaultValue={alumno.apellido}
-                  className="w-full border p-2 rounded" onChange={handleChange} />
+                <input name="apellido" value={form.apellido || ''}
+                  className={`w-full border p-2 rounded ${erroresEdit.apellido ? 'border-red-500' : ''}`} onChange={handleChange} />
+                {erroresEdit.apellido && <p className="text-red-500 text-xs mt-1">{erroresEdit.apellido}</p>}
               </div>
               <div>
                 <label className="block text-sm font-semibold mb-1">DNI</label>
-                <input name="dni" defaultValue={alumno.dni}
-                  className="w-full border p-2 rounded" onChange={handleChange} />
+                <input name="dni" value={form.dni || ''} inputMode="numeric"
+                  className={`w-full border p-2 rounded ${erroresEdit.dni ? 'border-red-500' : ''}`} onChange={handleChange} />
+                {erroresEdit.dni && <p className="text-red-500 text-xs mt-1">{erroresEdit.dni}</p>}
               </div>
               <div>
-                <label className="block text-sm font-semibold mb-1">Email</label>
-                <input name="email" defaultValue={alumno.email}
-                  className="w-full border p-2 rounded" onChange={handleChange} />
+                <label className="block text-sm font-semibold mb-1">Email <span className="text-gray-400 font-normal">(opcional)</span></label>
+                <input name="email" value={form.email || ''}
+                  className={`w-full border p-2 rounded ${erroresEdit.email ? 'border-red-500' : ''}`} onChange={handleChange} />
+                {erroresEdit.email && <p className="text-red-500 text-xs mt-1">{erroresEdit.email}</p>}
               </div>
               <div>
-                <label className="block text-sm font-semibold mb-1">Teléfono</label>
-                <input name="telefono" defaultValue={alumno.telefono}
-                  className="w-full border p-2 rounded" onChange={handleChange} />
+                <label className="block text-sm font-semibold mb-1">Teléfono <span className="text-gray-400 font-normal">(opcional)</span></label>
+                <input name="telefono" value={form.telefono || ''} inputMode="numeric"
+                  className={`w-full border p-2 rounded ${erroresEdit.telefono ? 'border-red-500' : ''}`} onChange={handleChange} />
+                {erroresEdit.telefono && <p className="text-red-500 text-xs mt-1">{erroresEdit.telefono}</p>}
               </div>
               <div>
                 <label className="block text-sm font-semibold mb-1">Estado</label>
@@ -301,17 +365,28 @@ export default function AlumnoPerfil() {
                   </div>
 
                   <p className="text-sm font-semibold mb-2">
-                    Meses adeudados <span className="text-gray-400 font-normal">(click para registrar el pago)</span>
+                    Meses adeudados <span className="text-gray-400 font-normal">(seleccioná los que quieras cobrar)</span>
                   </p>
-                  <div className="flex flex-wrap gap-2 mb-6">
+                  <div className="flex flex-col gap-1 mb-3">
                     {resumenPagos.meses_adeudados.map(mes => (
-                      <button key={mes}
-                        onClick={() => irARegistrarPago(mes)}
-                        className="bg-red-100 text-red-700 px-3 py-1.5 rounded-full text-sm font-medium hover:bg-red-600 hover:text-white transition-colors">
-                        {formatearMes(mes)}
-                      </button>
+                      <label key={mes}
+                        className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 cursor-pointer">
+                        <input type="checkbox"
+                          checked={mesesPagoSel.includes(mes)}
+                          onChange={() => toggleMesPago(mes)} />
+                        <span className="text-red-700 text-sm font-medium capitalize flex-1">{formatearMes(mes)}</span>
+                        <span className="text-red-600 text-sm">${Number(resumenPagos.cuota_mensual).toLocaleString('es-AR')}</span>
+                      </label>
                     ))}
                   </div>
+                  <button
+                    onClick={() => irARegistrarPago(mesesPagoSel)}
+                    disabled={mesesPagoSel.length === 0}
+                    className={`w-full py-2 rounded font-semibold mb-6 text-white ${mesesPagoSel.length > 0 ? 'bg-blue-800 hover:bg-blue-900' : 'bg-gray-300 cursor-not-allowed'}`}>
+                    {mesesPagoSel.length === 0
+                      ? 'Registrar pago'
+                      : `Registrar pago de ${mesesPagoSel.length} ${mesesPagoSel.length === 1 ? 'cuota' : 'cuotas'} — $${(mesesPagoSel.length * Number(resumenPagos.cuota_mensual)).toLocaleString('es-AR')}`}
+                  </button>
                 </>
               )}
 
@@ -321,11 +396,14 @@ export default function AlumnoPerfil() {
                     Historial de meses pagados <span className="text-gray-400 font-normal">(click para ver comprobante)</span>
                   </p>
                   <div className="flex flex-wrap gap-2">
-                    {resumenPagos.pagos_realizados.map(p => (
-                      <button key={p.id_pago}
-                        onClick={() => navigate(`/comprobante/${p.id_pago}`)}
-                        className="bg-green-50 text-green-700 px-3 py-1 rounded-full text-sm hover:bg-green-600 hover:text-white transition-colors">
-                        {formatearMes(p.mes)}
+                    {agruparPagos(resumenPagos.pagos_realizados).map(g => (
+                      <button key={g.ids.join('-')}
+                        title={g.meses.map(formatearMes).join(', ')}
+                        onClick={() => navigate(`/comprobante/${g.ids.join(',')}`)}
+                        className="bg-green-50 text-green-700 px-3 py-1 rounded-full text-sm hover:bg-green-600 hover:text-white transition-colors capitalize">
+                        {g.meses.length === 1
+                          ? formatearMes(g.meses[0])
+                          : `${formatearMes(g.meses[0])} + ${g.meses.length - 1} más`}
                       </button>
                     ))}
                   </div>

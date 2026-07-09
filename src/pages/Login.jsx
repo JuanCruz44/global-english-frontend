@@ -13,6 +13,7 @@ export default function Login() {
       localStorage.setItem('token', res.data.token);
       localStorage.setItem('rol', res.data.rol);
       localStorage.setItem('id_profesor', res.data.id_profesor);
+      localStorage.setItem('usuario', form.usuario);
       if (res.data.rol === 'secretaria') navigate('/alumnos');
       else navigate('/asistencias');
     } catch {

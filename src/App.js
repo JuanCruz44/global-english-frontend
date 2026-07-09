@@ -34,7 +34,7 @@ function App() {
         <Route path="/*" element={
           <RutaProtegida>
             <Navbar />
-            <div className="p-6">
+            <div className="p-6 print:p-0">
               <Routes>
                 <Route path="/alumnos/:id" element={<AlumnoPerfil />} />
                 <Route path="/alumnos" element={<Inicio />} />

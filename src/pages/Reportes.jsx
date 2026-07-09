@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
+import { usePaginacion } from '../hooks/usePaginacion';
+import Paginacion from '../components/Paginacion';
 
 export default function Reportes() {
   const [pestana, setPestana] = useState('resumen');
@@ -193,6 +195,7 @@ function MorososGraves() {
   const [morosos, setMorosos] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [expandido, setExpandido] = useState(null);
+  const [filtro, setFiltro] = useState('');
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -201,6 +204,19 @@ function MorososGraves() {
       setCargando(false);
     });
   }, []);
+
+  const morososFiltrados = morosos.filter(m => {
+    const q = filtro.toLowerCase();
+    return m.nombre.toLowerCase().includes(q) || m.dni.includes(q) || m.curso.toLowerCase().includes(q);
+  });
+
+  const { pagina, setPagina, totalPaginas, itemsPagina: morososPagina } = usePaginacion(morososFiltrados, 8);
+
+  const handleFiltro = (valor) => {
+    setFiltro(valor);
+    setPagina(1);
+    setExpandido(null);
+  };
 
   const formatearMes = (mes) => {
     const [anio, m] = mes.split('-');
@@ -235,8 +251,11 @@ function MorososGraves() {
           <p className="text-green-700 font-semibold">No hay alumnos con 3 o más cuotas impagas</p>
         </div>
       ) : (
+        <>
+        <input className="border p-2 rounded w-80" placeholder="Filtrar por alumno, DNI o curso"
+          value={filtro} onChange={e => handleFiltro(e.target.value)} />
         <div className="flex flex-col gap-2">
-          {morosos.map(m => (
+          {morososPagina.map(m => (
             <div key={m.id_alumno} className="bg-white shadow rounded-lg overflow-hidden">
               <div
                 className="flex items-center gap-3 px-5 py-4 cursor-pointer hover:bg-gray-50"
@@ -278,6 +297,13 @@ function MorososGraves() {
             </div>
           ))}
         </div>
+        <Paginacion
+          pagina={pagina}
+          totalPaginas={totalPaginas}
+          onCambiar={setPagina}
+          resumen={`${morososFiltrados.length} ${morososFiltrados.length === 1 ? 'alumno' : 'alumnos'} con 3+ cuotas`}
+        />
+        </>
       )}
     </div>
   );

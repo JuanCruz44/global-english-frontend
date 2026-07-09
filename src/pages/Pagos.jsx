@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import api from '../services/api';
+import { usePaginacion } from '../hooks/usePaginacion';
+import Paginacion from '../components/Paginacion';
 
 export default function Pagos() {
   const location = useLocation();
@@ -51,7 +53,7 @@ function RegistrarPago({ preset }) {
   const [sugerencias, setSugerencias] = useState([]);
   const [alumnoSeleccionado, setAlumnoSeleccionado] = useState(null);
   const [inscripcion, setInscripcion] = useState(null);
-  const [mesSeleccionado, setMesSeleccionado] = useState('');
+  const [mesesSeleccionados, setMesesSeleccionados] = useState([]);
   const [exito, setExito] = useState('');
   const [error, setError] = useState('');
   const [mesesAdeudados, setMesesAdeudados] = useState([]);
@@ -63,13 +65,25 @@ function RegistrarPago({ preset }) {
     return new Date(anio, m - 1, 1).toLocaleString('es-AR', { month: 'long', year: 'numeric' });
   };
 
+  const toggleMes = (mes) => {
+    setMesesSeleccionados(prev =>
+      prev.includes(mes) ? prev.filter(m => m !== mes) : [...prev, mes]
+    );
+  };
+
+  const toggleTodos = () => {
+    setMesesSeleccionados(prev =>
+      prev.length === mesesAdeudados.length ? [] : [...mesesAdeudados]
+    );
+  };
+
   const seleccionarAlumno = async (alumno) => {
     setAlumnoSeleccionado(alumno);
     setBusqueda(`${alumno.nombre} ${alumno.apellido}`);
     setSugerencias([]);
     setInscripcion(null);
     setMesesAdeudados([]);
-    setMesSeleccionado('');
+    setMesesSeleccionados([]);
     setError('');
     try {
       const res = await api.get(`/inscripciones/alumno/${alumno.id_alumno}`);
@@ -88,11 +102,11 @@ function RegistrarPago({ preset }) {
     if (preset) {
       seleccionarAlumno({ id_alumno: preset.id_alumno, nombre: preset.nombre, apellido: preset.apellido })
         .then((meses) => {
-          if (meses.includes(preset.mes)) {
-            setMesSeleccionado(preset.mes);
-          }
+          const presetMeses = preset.meses || (preset.mes ? [preset.mes] : []);
+          setMesesSeleccionados(presetMeses.filter(m => meses.includes(m)));
         });
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [preset]);
 
   const buscarAlumnos = async (valor) => {
@@ -109,21 +123,25 @@ function RegistrarPago({ preset }) {
 
   const handlePago = async () => {
     if (!alumnoSeleccionado || !inscripcion) return setError('Seleccioná un alumno primero');
-    if (!mesSeleccionado) return setError('Seleccioná el mes correspondiente al pago');
+    if (mesesSeleccionados.length === 0) return setError('Seleccioná al menos un mes a pagar');
     try {
-      const res = await api.post('/pagos', {
+      // Se registran en el mismo orden cronológico que figuran adeudados
+      const mesesOrdenados = mesesAdeudados.filter(m => mesesSeleccionados.includes(m));
+      const res = await api.post('/pagos/lote', {
         id_inscripcion: inscripcion.id_inscripcion,
-        mes_correspondiente: mesSeleccionado,
+        meses: mesesOrdenados,
         monto: inscripcion.Curso.cuota_mensual,
         pagado_por: pagadoPor || null
       });
-      navigate(`/comprobante/${res.data.id_pago}`);
+      navigate(`/comprobante/${res.data.ids.join(',')}`);
     } catch {
       setError('Error al registrar el pago');
     }
   };
 
-  const listo = alumnoSeleccionado && inscripcion && mesSeleccionado && mesesAdeudados.length > 0;
+  const cuota = Number(inscripcion?.Curso.cuota_mensual || 0);
+  const totalACobrar = mesesSeleccionados.length * cuota;
+  const listo = alumnoSeleccionado && inscripcion && mesesSeleccionados.length > 0;
 
   return (
     <div className="max-w-lg bg-white shadow rounded p-6">
@@ -151,8 +169,8 @@ function RegistrarPago({ preset }) {
           <div className="bg-gray-50 border rounded p-4 mb-4 flex flex-col gap-2">
             <p><span className="font-semibold">Alumno:</span> {alumnoSeleccionado.nombre} {alumnoSeleccionado.apellido}</p>
             <p><span className="font-semibold">Curso:</span> {inscripcion.Curso.nombre}</p>
-            <p><span className="font-semibold">Monto a cobrar:</span>
-              <span className="text-blue-800 font-bold text-lg ml-2">${inscripcion.Curso.cuota_mensual}</span>
+            <p><span className="font-semibold">Cuota mensual:</span>
+              <span className="text-gray-700 ml-2">${cuota.toLocaleString('es-AR')}</span>
             </p>
           </div>
           <div className="mb-4">
@@ -165,27 +183,49 @@ function RegistrarPago({ preset }) {
             />
           </div>
           <div className="mb-6">
-            <label className="block text-sm font-semibold mb-1">Mes correspondiente</label>
+            <div className="flex items-center justify-between mb-2">
+              <label className="block text-sm font-semibold">Meses a pagar</label>
+              {mesesAdeudados.length > 1 && (
+                <button type="button" onClick={toggleTodos}
+                  className="text-xs text-blue-700 hover:underline">
+                  {mesesSeleccionados.length === mesesAdeudados.length ? 'Deseleccionar todos' : 'Seleccionar todos'}
+                </button>
+              )}
+            </div>
             {mesesAdeudados.length === 0 ? (
               <p className="text-green-600 bg-green-50 p-3 rounded text-sm">
                 Este alumno no tiene cuotas pendientes 🎉
               </p>
             ) : (
-              <select className="w-full border p-2 rounded" value={mesSeleccionado}
-                onChange={e => setMesSeleccionado(e.target.value)}>
-                <option value="">Seleccioná el mes</option>
+              <div className="flex flex-col gap-1 border rounded p-2 max-h-60 overflow-y-auto">
                 {mesesAdeudados.map(m => (
-                  <option key={m} value={m}>{formatearMes(m)}</option>
+                  <label key={m}
+                    className="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-blue-50 cursor-pointer">
+                    <input type="checkbox"
+                      checked={mesesSeleccionados.includes(m)}
+                      onChange={() => toggleMes(m)} />
+                    <span className="capitalize flex-1">{formatearMes(m)}</span>
+                    <span className="text-sm text-gray-500">${cuota.toLocaleString('es-AR')}</span>
+                  </label>
                 ))}
-              </select>
+              </div>
             )}
           </div>
+
+          {mesesSeleccionados.length > 0 && (
+            <div className="bg-blue-50 rounded-lg p-4 mb-4 flex justify-between items-center">
+              <span className="text-blue-700 text-sm">
+                Total a cobrar ({mesesSeleccionados.length} {mesesSeleccionados.length === 1 ? 'cuota' : 'cuotas'})
+              </span>
+              <span className="text-blue-800 font-bold text-2xl">${totalACobrar.toLocaleString('es-AR')}</span>
+            </div>
+          )}
         </>
       )}
 
       <button onClick={handlePago} disabled={!listo}
         className={`w-full py-2 rounded text-white font-semibold ${listo ? 'bg-blue-800 hover:bg-blue-900' : 'bg-gray-300 cursor-not-allowed'}`}>
-        Registrar pago
+        {mesesSeleccionados.length > 1 ? `Registrar pago de ${mesesSeleccionados.length} cuotas` : 'Registrar pago'}
       </button>
     </div>
   );
@@ -251,6 +291,15 @@ function Morosidad() {
     return d.nombre.toLowerCase().includes(q) || d.dni.includes(q) || d.curso.toLowerCase().includes(q);
   });
 
+  const { pagina, setPagina, totalPaginas, itemsPagina: deudoresPagina } = usePaginacion(deudoresFiltrados, 8);
+
+  // Vuelve a la primera página cada vez que cambia el filtro
+  const handleFiltro = (valor) => {
+    setFiltro(valor);
+    setPagina(1);
+    setExpandido(null);
+  };
+
   const formatearMes = (mes) => {
     const [anio, m] = mes.split('-');
     const fecha = new Date(anio, m - 1, 1);
@@ -285,44 +334,44 @@ function Morosidad() {
 
       <div className="mb-4">
         <input className="border p-2 rounded w-80" placeholder="Filtrar por alumno, DNI o curso"
-          value={filtro} onChange={e => setFiltro(e.target.value)} />
+          value={filtro} onChange={e => handleFiltro(e.target.value)} />
       </div>
 
       <div className="bg-white shadow rounded overflow-hidden">
-        <table className="w-full border-collapse">
+        <table className="w-full border-collapse text-sm">
           <thead className="bg-blue-800 text-white">
             <tr>
-              <th className="p-3 text-left">Alumno</th>
-              <th className="p-3 text-left">DNI</th>
-              <th className="p-3 text-left">Curso</th>
-              <th className="p-3 text-center">Cuotas impagas</th>
-              <th className="p-3 text-right">Total deuda</th>
-              <th className="p-3 text-center">Acciones</th>
+              <th className="px-3 py-2 text-left">Alumno</th>
+              <th className="px-3 py-2 text-left">DNI</th>
+              <th className="px-3 py-2 text-left">Curso</th>
+              <th className="px-3 py-2 text-center">Cuotas</th>
+              <th className="px-3 py-2 text-right">Total deuda</th>
+              <th className="px-3 py-2 text-center">Acciones</th>
             </tr>
           </thead>
           <tbody>
             {deudoresFiltrados.length === 0 ? (
               <tr><td colSpan={6} className="p-4 text-center text-gray-400">No hay alumnos con deuda</td></tr>
-            ) : deudoresFiltrados.map(d => (
+            ) : deudoresPagina.map(d => (
               <>
                 <tr key={d.id_alumno}
                   className="border-b hover:bg-gray-50 cursor-pointer"
                   onClick={() => setExpandido(expandido === d.id_alumno ? null : d.id_alumno)}>
-                  <td className="p-3 font-semibold">{d.nombre}</td>
-                  <td className="p-3">{d.dni}</td>
-                  <td className="p-3">{d.curso}</td>
-                  <td className="p-3 text-center">
-                    <span className="bg-red-100 text-red-700 px-2 py-1 rounded font-semibold">
+                  <td className="px-3 py-2 font-semibold">{d.nombre}</td>
+                  <td className="px-3 py-2 text-gray-600">{d.dni}</td>
+                  <td className="px-3 py-2 text-gray-600">{d.curso}</td>
+                  <td className="px-3 py-2 text-center">
+                    <span className="bg-red-100 text-red-700 px-2 py-0.5 rounded font-semibold">
                       {d.cantidad_cuotas}
                     </span>
                   </td>
-                  <td className="p-3 text-right font-bold text-red-600">
+                  <td className="px-3 py-2 text-right font-bold text-red-600">
                     ${Number(d.total_deuda).toLocaleString('es-AR')}
                   </td>
-                  <td className="p-3 text-center">
+                  <td className="px-3 py-2 text-center">
                     <button
                       onClick={e => { e.stopPropagation(); navigate(`/alumnos/${d.id_alumno}`); }}
-                      className="bg-blue-100 text-blue-800 px-3 py-1 rounded text-sm hover:bg-blue-200">
+                      className="bg-blue-100 text-blue-800 px-3 py-1 rounded text-xs hover:bg-blue-200">
                       Ver perfil
                     </button>
                   </td>
@@ -349,9 +398,12 @@ function Morosidad() {
       </div>
 
       {deudoresFiltrados.length > 0 && (
-        <p className="text-sm text-gray-400 mt-3">
-          {deudoresFiltrados.length} alumnos con deuda — Total visible: ${totalDeuda.toLocaleString('es-AR')}
-        </p>
+        <Paginacion
+          pagina={pagina}
+          totalPaginas={totalPaginas}
+          onCambiar={setPagina}
+          resumen={`${deudoresFiltrados.length} alumnos con deuda — Total: $${totalDeuda.toLocaleString('es-AR')}`}
+        />
       )}
     </div>
   );
