@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import api from '../services/api';
+import { validarContrasena } from '../utils/validaciones';
 
 export default function ProfesorPerfil() {
   const { id } = useParams();
@@ -10,6 +11,9 @@ export default function ProfesorPerfil() {
   const [form, setForm] = useState({});
   const [exito, setExito] = useState('');
   const [error, setError] = useState('');
+  const [reseteando, setReseteando] = useState(false);
+  const [nuevaPass, setNuevaPass] = useState('');
+  const [errorPass, setErrorPass] = useState('');
 
   useEffect(() => { cargarDatos(); }, [id]);
 
@@ -30,6 +34,21 @@ export default function ProfesorPerfil() {
       setTimeout(() => setExito(''), 3000);
     } catch {
       setError('Error al actualizar los datos');
+    }
+  };
+
+  const handleRestablecerPass = async () => {
+    const err = validarContrasena(nuevaPass);
+    if (err) { setErrorPass(err); return; }
+    try {
+      await api.put(`/profesores/${id}/password`, { contrasena: nuevaPass });
+      setReseteando(false);
+      setNuevaPass('');
+      setErrorPass('');
+      setExito('Contraseña restablecida correctamente');
+      setTimeout(() => setExito(''), 3000);
+    } catch (e) {
+      setErrorPass(e.response?.data?.error || 'Error al restablecer la contraseña');
     }
   };
 
@@ -95,6 +114,38 @@ export default function ProfesorPerfil() {
                   className="bg-gray-200 text-gray-700 px-4 py-2 rounded hover:bg-gray-300">
                   Volver
                 </button>
+              </div>
+
+              {/* Restablecer contraseña de acceso */}
+              <div className="border-t pt-4 mt-2">
+                {!reseteando ? (
+                  <button onClick={() => { setReseteando(true); setNuevaPass(''); setErrorPass(''); }}
+                    className="text-sm text-blue-800 hover:underline">
+                    🔑 Restablecer contraseña de acceso
+                  </button>
+                ) : (
+                  <div className="flex flex-col gap-2">
+                    <label className="text-sm font-semibold">Nueva contraseña para {profesor.nombre}</label>
+                    <input type="text" value={nuevaPass}
+                      onChange={e => setNuevaPass(e.target.value)}
+                      placeholder="Contraseña temporal"
+                      className={`w-full border p-2 rounded ${errorPass ? 'border-red-500' : ''}`} />
+                    {errorPass && <p className="text-red-500 text-xs">{errorPass}</p>}
+                    <p className="text-xs text-gray-400">
+                      Anotá esta contraseña y pasásela al profesor. Se recomienda que la cambie después.
+                    </p>
+                    <div className="flex gap-2">
+                      <button onClick={handleRestablecerPass}
+                        className="bg-blue-800 text-white px-4 py-2 rounded hover:bg-blue-900 text-sm">
+                        Guardar nueva contraseña
+                      </button>
+                      <button onClick={() => { setReseteando(false); setErrorPass(''); }}
+                        className="bg-gray-200 text-gray-700 px-4 py-2 rounded hover:bg-gray-300 text-sm">
+                        Cancelar
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           ) : (
