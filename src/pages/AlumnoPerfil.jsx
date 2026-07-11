@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import { validarNombre, validarDni, validarEmail, validarTelefono, soloDigitos } from '../utils/validaciones';
+import { useConfirm } from '../components/ConfirmProvider';
 
 export default function AlumnoPerfil() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const confirm = useConfirm();
   const [alumno, setAlumno] = useState(null);
   const [inscripcion, setInscripcion] = useState(null);
   const [resumenPagos, setResumenPagos] = useState(null);
@@ -115,7 +117,12 @@ export default function AlumnoPerfil() {
   };
 
   const handleEliminar = async () => {
-    if (!window.confirm('¿Eliminar este alumno permanentemente? Esta acción no se puede deshacer.')) return;
+    const ok = await confirm({
+      titulo: 'Eliminar alumno',
+      mensaje: 'Se eliminará al alumno de forma permanente, junto con sus inscripciones, pagos y asistencias. Esta acción no se puede deshacer.',
+      textoConfirmar: 'Eliminar'
+    });
+    if (!ok) return;
     try {
       await api.delete(`/alumnos/${id}/permanente`);
       navigate('/alumnos');

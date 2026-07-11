@@ -4,6 +4,8 @@ import api from '../services/api';
 import { validarTexto, validarMonto, validarSeleccion } from '../utils/validaciones';
 import { usePaginacion } from '../hooks/usePaginacion';
 import Paginacion from '../components/Paginacion';
+import { useConfirm } from '../components/ConfirmProvider';
+import { useToast } from '../components/ToastProvider';
 
 export default function CursoDetalle() {
   const { id } = useParams();
@@ -15,6 +17,8 @@ export default function CursoDetalle() {
   const [profesores, setProfesores] = useState([]);
   const [errores, setErrores] = useState({});
   const [filtro, setFiltro] = useState('');
+  const confirm = useConfirm();
+  const toast = useToast();
 
   useEffect(() => {
     api.get(`/cursos/${id}`).then(res => {
@@ -50,7 +54,7 @@ export default function CursoDetalle() {
       setEditando(false);
       setErrores({});
     } catch {
-      alert('Error al actualizar el curso');
+      toast.error('Error al actualizar el curso');
     }
   };
 
@@ -58,12 +62,17 @@ export default function CursoDetalle() {
     `w-full border p-2 rounded ${errores[campo] ? 'border-red-500' : ''}`;
 
   const handleEliminar = async () => {
-    if (!window.confirm('¿Eliminar este curso permanentemente? Esta acción no se puede deshacer.')) return;
+    const ok = await confirm({
+      titulo: 'Eliminar curso',
+      mensaje: 'Se eliminará el curso de forma permanente. Las inscripciones, pagos y asistencias asociadas también se borrarán. Esta acción no se puede deshacer.',
+      textoConfirmar: 'Eliminar'
+    });
+    if (!ok) return;
     try {
       await api.delete(`/cursos/${id}`);
       navigate('/alumnos');
     } catch {
-      alert('Error al eliminar el curso. Verificá que no tenga alumnos inscriptos.');
+      toast.error('Error al eliminar el curso. Verificá que no tenga alumnos inscriptos.');
     }
   };
 

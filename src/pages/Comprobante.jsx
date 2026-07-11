@@ -1,10 +1,14 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import api from '../services/api';
+import { useConfirm } from '../components/ConfirmProvider';
+import { useToast } from '../components/ToastProvider';
 
 export default function Comprobante() {
   const { id_pago } = useParams();
   const navigate = useNavigate();
+  const confirm = useConfirm();
+  const toast = useToast();
   const [pagos, setPagos] = useState(null);
   const [editandoPagadoPor, setEditandoPagadoPor] = useState(false);
   const [pagadoPor, setPagadoPor] = useState('');
@@ -38,20 +42,25 @@ export default function Comprobante() {
       setPagos(pagos.map(p => ({ ...p, pagado_por: pagadoPor })));
       setEditandoPagadoPor(false);
     } catch {
-      alert('Error al actualizar');
+      toast.error('Error al actualizar');
     }
   };
 
   const handleEliminarPago = async () => {
     const mensaje = ids.length > 1
-      ? `¿Eliminar estos ${ids.length} pagos? Los meses volverán a figurar como adeudados hasta que se registre un nuevo pago.`
-      : '¿Eliminar este pago? El mes volverá a figurar como adeudado hasta que se registre un nuevo pago.';
-    if (!window.confirm(mensaje)) return;
+      ? `Se eliminarán estos ${ids.length} pagos. Los meses volverán a figurar como adeudados hasta que se registre un nuevo pago.`
+      : 'Se eliminará este pago. El mes volverá a figurar como adeudado hasta que se registre un nuevo pago.';
+    const ok = await confirm({
+      titulo: ids.length > 1 ? 'Eliminar pagos' : 'Eliminar pago',
+      mensaje,
+      textoConfirmar: 'Eliminar'
+    });
+    if (!ok) return;
     try {
       await Promise.all(ids.map(id => api.delete(`/pagos/${id}`)));
       navigate(-1);
     } catch {
-      alert('Error al eliminar el pago');
+      toast.error('Error al eliminar el pago');
     }
   };
 

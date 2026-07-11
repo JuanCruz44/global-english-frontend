@@ -4,6 +4,8 @@ import { useNavigate } from 'react-router-dom';
 import { validarNombre, validarDni, validarEmail, validarTelefono, validarUsuario, validarContrasena, soloDigitos } from '../utils/validaciones';
 import { usePaginacion } from '../hooks/usePaginacion';
 import Paginacion from '../components/Paginacion';
+import { useConfirm } from '../components/ConfirmProvider';
+import { useToast } from '../components/ToastProvider';
 
 export default function Profesores() {
   const [pestana, setPestana] = useState('lista');
@@ -38,6 +40,8 @@ export default function Profesores() {
 
 function ListaProfesores() {
   const navigate = useNavigate();
+  const confirm = useConfirm();
+  const toast = useToast();
   const [profesores, setProfesores] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [filtro, setFiltro] = useState('');
@@ -63,12 +67,19 @@ function ListaProfesores() {
   };
 
   const darDeBaja = async (id) => {
-    if (!window.confirm('¿Poner a este profesor como inactivo?')) return;
+    const ok = await confirm({
+      titulo: 'Dar de baja profesor',
+      mensaje: 'El profesor pasará a estado inactivo. Podés reactivarlo cuando quieras.',
+      textoConfirmar: 'Dar de baja',
+      peligro: false
+    });
+    if (!ok) return;
     try {
       await api.put(`/profesores/${id}`, { estado: 'inactivo' });
       cargarProfesores();
+      toast.exito('Profesor dado de baja');
     } catch {
-      alert('Error al dar de baja al profesor');
+      toast.error('Error al dar de baja al profesor');
     }
   };
 
@@ -76,18 +87,25 @@ function ListaProfesores() {
     try {
       await api.put(`/profesores/${id}`, { estado: 'activo' });
       cargarProfesores();
+      toast.exito('Profesor reactivado');
     } catch {
-      alert('Error al reactivar al profesor');
+      toast.error('Error al reactivar al profesor');
     }
   };
 
   const eliminarProfesor = async (id) => {
-    if (!window.confirm('¿Eliminar a este profesor del sistema? Esta acción no se puede deshacer.')) return;
+    const ok = await confirm({
+      titulo: 'Eliminar profesor',
+      mensaje: 'Se eliminará al profesor del sistema junto con su cuenta de acceso. Los cursos que tenía a cargo quedarán sin profesor asignado. Esta acción no se puede deshacer.',
+      textoConfirmar: 'Eliminar'
+    });
+    if (!ok) return;
     try {
       await api.delete(`/profesores/${id}`);
       cargarProfesores();
+      toast.exito('Profesor eliminado');
     } catch {
-      alert('Error al eliminar el profesor');
+      toast.error('Error al eliminar el profesor');
     }
   };
 
@@ -122,17 +140,17 @@ function ListaProfesores() {
               </span>
               <div className="flex gap-2 flex-shrink-0">
                 {p.estado === 'activo' ? (
-                  <button onClick={() => darDeBaja(p.id_profesor)}
+                  <button onClick={(e) => { e.stopPropagation(); darDeBaja(p.id_profesor); }}
                     className="bg-yellow-100 text-yellow-700 px-3 py-1 rounded text-sm hover:bg-yellow-200">
                     Dar de baja
                   </button>
                 ) : (
-                  <button onClick={() => darDeAlta(p.id_profesor)}
+                  <button onClick={(e) => { e.stopPropagation(); darDeAlta(p.id_profesor); }}
                     className="bg-green-100 text-green-700 px-3 py-1 rounded text-sm hover:bg-green-200">
                     Reactivar
                   </button>
                 )}
-                <button onClick={() => eliminarProfesor(p.id_profesor)}
+                <button onClick={(e) => { e.stopPropagation(); eliminarProfesor(p.id_profesor); }}
                   className="bg-red-100 text-red-700 px-3 py-1 rounded text-sm hover:bg-red-200">
                   Eliminar
                 </button>
@@ -204,7 +222,7 @@ function CrearProfesor({ onCreado }) {
     `w-full border p-2 rounded ${errores[campo] ? 'border-red-500' : ''}`;
 
   return (
-    <div className="max-w-lg bg-white shadow rounded p-6">
+    <div className="max-w-lg mx-auto bg-white shadow rounded p-6">
       {exito && <p className="text-green-600 bg-green-50 p-3 rounded mb-4">{exito}</p>}
       {error && <p className="text-red-500 bg-red-50 p-3 rounded mb-4">{error}</p>}
 

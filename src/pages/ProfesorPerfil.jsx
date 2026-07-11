@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import { validarContrasena } from '../utils/validaciones';
+import { useConfirm } from '../components/ConfirmProvider';
 
 export default function ProfesorPerfil() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const confirm = useConfirm();
   const [profesor, setProfesor] = useState(null);
   const [editando, setEditando] = useState(false);
   const [form, setForm] = useState({});
@@ -54,12 +56,15 @@ export default function ProfesorPerfil() {
 
   const handleCambiarEstado = async () => {
     const nuevoEstado = profesor.estado === 'activo' ? 'inactivo' : 'activo';
-    const confirmar = window.confirm(
-      nuevoEstado === 'inactivo'
-        ? '¿Dar de baja a este profesor?'
-        : '¿Reactivar a este profesor?'
-    );
-    if (!confirmar) return;
+    const ok = await confirm({
+      titulo: nuevoEstado === 'inactivo' ? 'Dar de baja profesor' : 'Reactivar profesor',
+      mensaje: nuevoEstado === 'inactivo'
+        ? 'El profesor pasará a estado inactivo. Podés reactivarlo cuando quieras.'
+        : 'El profesor volverá a estar activo.',
+      textoConfirmar: nuevoEstado === 'inactivo' ? 'Dar de baja' : 'Reactivar',
+      peligro: false
+    });
+    if (!ok) return;
     try {
       await api.put(`/profesores/${id}`, { estado: nuevoEstado });
       cargarDatos();

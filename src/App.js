@@ -1,4 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { ConfirmProvider } from './components/ConfirmProvider';
+import { ToastProvider } from './components/ToastProvider';
 import Login from './pages/Login';
 import Inicio from './pages/Inicio';
 import AlumnoPerfil from './pages/AlumnoPerfil';
@@ -27,6 +29,8 @@ function RutaProtegida({ children }) {
 
 function App() {
   return (
+    <ToastProvider>
+    <ConfirmProvider>
     <BrowserRouter>
       <Routes>
         <Route path="/login" element={<Login />} />
@@ -34,7 +38,7 @@ function App() {
         <Route path="/*" element={
           <RutaProtegida>
             <Navbar />
-            <div className="p-6 print:p-0">
+            <div className="p-4 md:p-6 print:p-0">
               <Routes>
                 <Route path="/alumnos/:id" element={<AlumnoPerfil />} />
                 <Route path="/alumnos" element={<Inicio />} />
@@ -59,6 +63,8 @@ function App() {
         } />
       </Routes>
     </BrowserRouter>
+    </ConfirmProvider>
+    </ToastProvider>
   );
 }
 

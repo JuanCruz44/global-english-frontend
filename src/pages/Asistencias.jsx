@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import api from '../services/api';
+import { useConfirm } from '../components/ConfirmProvider';
 
 export default function Asistencias() {
+  const confirm = useConfirm();
   const [lista, setLista] = useState([]);
   const [cerrada, setCerrada] = useState(false);
   const [fecha, setFecha] = useState(new Date().toISOString().split('T')[0]);
@@ -41,7 +43,13 @@ export default function Asistencias() {
   };
 
   const cerrarLista = async () => {
-    if (!window.confirm('¿Cerrar la lista de asistencia de este día? No vas a poder modificarla después.')) return;
+    const ok = await confirm({
+      titulo: 'Cerrar lista de asistencia',
+      mensaje: 'Una vez cerrada no vas a poder modificar la asistencia de este día. La planilla quedará disponible para secretaría.',
+      textoConfirmar: 'Cerrar lista',
+      peligro: false
+    });
+    if (!ok) return;
     try {
       await api.post('/asistencias/cerrar', { id_curso: cursoSeleccionado, fecha });
       setMensaje('Lista cerrada correctamente. Ya está disponible para secretaría.');
@@ -54,12 +62,12 @@ export default function Asistencias() {
   return (
     <div>
       <h1 className="text-2xl font-bold text-blue-800 mb-4">Asistencias</h1>
-      <div className="flex gap-3 mb-4 items-center">
-        <select className="border p-2 rounded"
+      <div className="flex flex-wrap gap-3 mb-4 items-center">
+        <select className="border p-2 rounded flex-1 min-w-[140px]"
           value={cursoSeleccionado} onChange={e => setCursoSeleccionado(e.target.value)}>
           {cursos.map(c => <option key={c.id_curso} value={c.id_curso}>{c.nombre}</option>)}
         </select>
-        <input type="date" className="border p-2 rounded"
+        <input type="date" className="border p-2 rounded flex-1 min-w-[140px]"
           value={fecha} onChange={e => setFecha(e.target.value)} />
         {cerrada && (
           <span className="bg-gray-200 text-gray-700 px-3 py-1 rounded text-sm font-semibold">
@@ -84,7 +92,7 @@ export default function Asistencias() {
               <td className="p-3 text-center">
                 <button onClick={() => togglePresente(item)}
                   disabled={cerrada}
-                  className={`px-4 py-1 rounded font-semibold ${item.presente ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'} ${cerrada ? 'opacity-50 cursor-not-allowed' : ''}`}>
+                  className={`px-5 py-2 rounded font-semibold min-w-[100px] ${item.presente ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'} ${cerrada ? 'opacity-50 cursor-not-allowed' : ''}`}>
                   {item.presente ? 'Presente' : 'Ausente'}
                 </button>
               </td>
@@ -95,7 +103,7 @@ export default function Asistencias() {
 
       {!cerrada && lista.length > 0 && (
         <button onClick={cerrarLista}
-          className="mt-4 bg-blue-800 text-white px-5 py-2 rounded hover:bg-blue-900">
+          className="mt-4 w-full sm:w-auto bg-blue-800 text-white px-5 py-2 rounded hover:bg-blue-900">
           Cerrar lista
         </button>
       )}

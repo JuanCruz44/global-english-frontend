@@ -337,8 +337,8 @@ function Morosidad() {
           value={filtro} onChange={e => handleFiltro(e.target.value)} />
       </div>
 
-      <div className="bg-white shadow rounded overflow-hidden">
-        <table className="w-full border-collapse text-sm">
+      <div className="bg-white shadow rounded overflow-x-auto">
+        <table className="w-full border-collapse text-sm min-w-[640px]">
           <thead className="bg-blue-800 text-white">
             <tr>
               <th className="px-3 py-2 text-left">Alumno</th>
