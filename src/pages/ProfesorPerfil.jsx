@@ -79,6 +79,9 @@ export default function ProfesorPerfil() {
 
   return (
     <div className="flex flex-col gap-4">
+      <button onClick={() => navigate('/profesores/nuevo')} className="text-sm text-blue-800 hover:underline w-fit">
+        ← Volver a Profesores
+      </button>
       {exito && <p className="text-green-600 bg-green-50 p-3 rounded">{exito}</p>}
       {error && <p className="text-red-500 bg-red-50 p-3 rounded">{error}</p>}
 
@@ -114,10 +117,6 @@ export default function ProfesorPerfil() {
                 <button onClick={handleCambiarEstado}
                   className={`px-4 py-2 rounded ${profesor.estado === 'activo' ? 'bg-yellow-100 text-yellow-700 hover:bg-yellow-200' : 'bg-green-100 text-green-700 hover:bg-green-200'}`}>
                   {profesor.estado === 'activo' ? 'Dar de baja' : 'Reactivar'}
-                </button>
-                <button onClick={() => navigate(-1)}
-                  className="bg-gray-200 text-gray-700 px-4 py-2 rounded hover:bg-gray-300">
-                  Volver
                 </button>
               </div>
 

@@ -21,6 +21,7 @@ import PlanillasMes from './pages/PlanillasMes';
 import Comprobante from './pages/Comprobante';
 import CrearCurso from './pages/CrearCurso';
 import ProfesorPerfil from './pages/ProfesorPerfil';
+import AlumnosInactivos from './pages/AlumnosInactivos';
 
 function RutaProtegida({ children }) {
   const token = localStorage.getItem('token');
@@ -40,6 +41,7 @@ function App() {
             <Navbar />
             <div className="p-4 md:p-6 print:p-0">
               <Routes>
+                <Route path="/alumnos/inactivos" element={<AlumnosInactivos />} />
                 <Route path="/alumnos/:id" element={<AlumnoPerfil />} />
                 <Route path="/alumnos" element={<Inicio />} />
                 <Route path="/cursos/:id" element={<CursoDetalle />} />

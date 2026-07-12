@@ -22,6 +22,8 @@ export default function AlumnoPerfil() {
   const [error, setError] = useState('');
   const [mesesPagoSel, setMesesPagoSel] = useState([]);
   const [erroresEdit, setErroresEdit] = useState({});
+  const [dandoBaja, setDandoBaja] = useState(false);
+  const [motivoBaja, setMotivoBaja] = useState('');
 
   useEffect(() => {
     cargarDatos();
@@ -131,6 +133,42 @@ export default function AlumnoPerfil() {
     }
   };
 
+  const handleDarBaja = async () => {
+    if (!motivoBaja.trim()) {
+      setError('Escribí el motivo de la baja');
+      return;
+    }
+    try {
+      await api.put(`/alumnos/${id}/baja`, { motivo_baja: motivoBaja.trim() });
+      setDandoBaja(false);
+      setMotivoBaja('');
+      setError('');
+      cargarDatos();
+      setExito('Alumno dado de baja correctamente');
+      setTimeout(() => setExito(''), 3000);
+    } catch {
+      setError('Error al dar de baja al alumno');
+    }
+  };
+
+  const handleReactivar = async () => {
+    const ok = await confirm({
+      titulo: 'Reactivar alumno',
+      mensaje: 'El alumno volverá a estado activo y aparecerá de nuevo en la lista de su curso.',
+      textoConfirmar: 'Reactivar',
+      peligro: false
+    });
+    if (!ok) return;
+    try {
+      await api.put(`/alumnos/${id}/reactivar`);
+      cargarDatos();
+      setExito('Alumno reactivado correctamente');
+      setTimeout(() => setExito(''), 3000);
+    } catch {
+      setError('Error al reactivar al alumno');
+    }
+  };
+
   const toggleMesPago = (mes) => {
     setMesesPagoSel(prev =>
       prev.includes(mes) ? prev.filter(m => m !== mes) : [...prev, mes]
@@ -188,6 +226,9 @@ export default function AlumnoPerfil() {
 
   return (
     <div className="flex flex-col gap-4">
+      <button onClick={() => navigate(-1)} className="text-sm text-blue-800 hover:underline w-fit">
+        ← Volver
+      </button>
       {exito && <p className="text-green-600 bg-green-50 p-3 rounded">{exito}</p>}
       {error && <p className="text-red-500 bg-red-50 p-3 rounded">{error}</p>}
 
@@ -214,6 +255,16 @@ export default function AlumnoPerfil() {
                   {alumno.estado}
                 </span>
               </p>
+
+              {alumno.estado === 'inactivo' && (
+                <div className="bg-red-50 border border-red-200 rounded p-3">
+                  <p className="text-sm font-semibold text-red-700 mb-1">Motivo de la baja</p>
+                  <p className="text-sm text-gray-700">{alumno.motivo_baja || 'Sin motivo especificado'}</p>
+                  {alumno.fecha_baja && (
+                    <p className="text-xs text-gray-500 mt-2">Fecha de baja: {formatearFecha(alumno.fecha_baja)}</p>
+                  )}
+                </div>
+              )}
 
               <div className="border-t pt-3 mt-1">
                 {inscripcion ? (
@@ -266,20 +317,46 @@ export default function AlumnoPerfil() {
                 )}
               </div>
 
-              <div className="flex gap-3 mt-4">
+              <div className="flex flex-wrap gap-3 mt-4">
                 <button onClick={() => setEditando(true)}
                   className="bg-blue-800 text-white px-4 py-2 rounded hover:bg-blue-900">
                   Editar datos
                 </button>
-                <button onClick={() => navigate(-1)}
-                  className="bg-gray-200 text-gray-700 px-4 py-2 rounded hover:bg-gray-300">
-                  Volver
-                </button>
+                {alumno.estado === 'activo' ? (
+                  <button onClick={() => { setDandoBaja(true); setMotivoBaja(''); setError(''); }}
+                    className="bg-yellow-500 text-white px-4 py-2 rounded hover:bg-yellow-600">
+                    Dar de baja
+                  </button>
+                ) : (
+                  <button onClick={handleReactivar}
+                    className="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700">
+                    Reactivar
+                  </button>
+                )}
                 <button onClick={handleEliminar}
                   className="bg-red-500 text-white px-4 py-2 rounded hover:bg-red-600">
                   Eliminar alumno
                 </button>
               </div>
+
+              {dandoBaja && (
+                <div className="mt-3 bg-yellow-50 border border-yellow-200 rounded p-3 flex flex-col gap-2">
+                  <label className="text-sm font-semibold">Motivo de la baja</label>
+                  <textarea value={motivoBaja} onChange={e => setMotivoBaja(e.target.value)}
+                    placeholder="Ej: dejó de venir a clases, se graduó, deuda impaga..."
+                    className="border p-2 rounded text-sm" rows={2} />
+                  <div className="flex gap-2">
+                    <button onClick={handleDarBaja}
+                      className="bg-yellow-600 text-white px-4 py-2 rounded hover:bg-yellow-700 text-sm">
+                      Confirmar baja
+                    </button>
+                    <button onClick={() => { setDandoBaja(false); setError(''); }}
+                      className="bg-gray-200 text-gray-700 px-4 py-2 rounded hover:bg-gray-300 text-sm">
+                      Cancelar
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           ) : (
             <div className="flex flex-col gap-4">
@@ -313,14 +390,6 @@ export default function AlumnoPerfil() {
                   className={`w-full border p-2 rounded ${erroresEdit.telefono ? 'border-red-500' : ''}`} onChange={handleChange} />
                 {erroresEdit.telefono && <p className="text-red-500 text-xs mt-1">{erroresEdit.telefono}</p>}
               </div>
-              <div>
-                <label className="block text-sm font-semibold mb-1">Estado</label>
-                <select name="estado" defaultValue={alumno.estado}
-                  className="w-full border p-2 rounded" onChange={handleChange}>
-                  <option value="activo">Activo</option>
-                  <option value="inactivo">Inactivo</option>
-                </select>
-              </div>
               <div className="flex gap-3 mt-2">
                 <button onClick={handleGuardar}
                   className="bg-blue-800 text-white px-4 py-2 rounded hover:bg-blue-900">
@@ -345,20 +414,26 @@ export default function AlumnoPerfil() {
             </p>
           ) : (
             <>
-              <div className="grid grid-cols-2 gap-3 mb-4">
+              <div className={`grid ${alumno.estado === 'activo' ? 'grid-cols-2' : 'grid-cols-1'} gap-3 mb-4`}>
                 <div className="bg-green-50 rounded-lg p-4 text-center">
                   <p className="text-3xl font-bold text-green-700">{resumenPagos.cuotas_pagadas}</p>
                   <p className="text-sm text-green-600 mt-1">Cuotas pagadas</p>
                 </div>
-                <div className={`rounded-lg p-4 text-center ${resumenPagos.al_dia ? 'bg-gray-50' : 'bg-red-50'}`}>
-                  <p className={`text-3xl font-bold ${resumenPagos.al_dia ? 'text-gray-500' : 'text-red-700'}`}>
-                    {resumenPagos.cuotas_adeudadas}
-                  </p>
-                  <p className={`text-sm mt-1 ${resumenPagos.al_dia ? 'text-gray-500' : 'text-red-600'}`}>Cuotas adeudadas</p>
-                </div>
+                {alumno.estado === 'activo' && (
+                  <div className={`rounded-lg p-4 text-center ${resumenPagos.al_dia ? 'bg-gray-50' : 'bg-red-50'}`}>
+                    <p className={`text-3xl font-bold ${resumenPagos.al_dia ? 'text-gray-500' : 'text-red-700'}`}>
+                      {resumenPagos.cuotas_adeudadas}
+                    </p>
+                    <p className={`text-sm mt-1 ${resumenPagos.al_dia ? 'text-gray-500' : 'text-red-600'}`}>Cuotas adeudadas</p>
+                  </div>
+                )}
               </div>
 
-              {resumenPagos.al_dia ? (
+              {alumno.estado !== 'activo' ? (
+                <p className="bg-gray-100 text-gray-600 px-4 py-3 rounded-lg text-sm text-center">
+                  Alumno inactivo — no se registran nuevas deudas.
+                </p>
+              ) : resumenPagos.al_dia ? (
                 <p className="bg-green-100 text-green-700 px-4 py-3 rounded-lg font-semibold text-center">
                   ✓ Al día con sus pagos
                 </p>

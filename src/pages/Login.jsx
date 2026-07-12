@@ -16,8 +16,8 @@ export default function Login() {
       localStorage.setItem('usuario', form.usuario);
       if (res.data.rol === 'secretaria') navigate('/alumnos');
       else navigate('/asistencias');
-    } catch {
-      setError('Usuario o contraseña incorrectos');
+    } catch (e) {
+      setError(e.response?.data?.error || 'Usuario o contraseña incorrectos');
     }
   };
 

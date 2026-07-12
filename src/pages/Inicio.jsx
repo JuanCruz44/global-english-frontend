@@ -121,6 +121,21 @@ export default function Inicio() {
           ))}
         </div>
       </div>
+
+      <div className="border-t pt-6">
+        <div
+          onClick={() => navigate('/alumnos/inactivos')}
+          className="bg-white shadow rounded-lg p-4 flex items-center gap-3 cursor-pointer hover:shadow-md">
+          <div className="w-10 h-10 rounded-full bg-gray-100 text-gray-500 flex items-center justify-center flex-shrink-0">
+            <span className="text-xl">👥</span>
+          </div>
+          <div className="flex-1">
+            <p className="font-medium">Alumnos inactivos</p>
+            <p className="text-sm text-gray-500">Ver los alumnos dados de baja y sus motivos</p>
+          </div>
+          <span className="text-blue-800 text-sm font-medium">Ver →</span>
+        </div>
+      </div>
     </div>
   );
 }
