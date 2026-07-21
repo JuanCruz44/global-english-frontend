@@ -12,6 +12,10 @@ export default function Asistencias() {
   const [cursoSeleccionado, setCursoSeleccionado] = useState('');
   const [mensaje, setMensaje] = useState('');
 
+  // Rango de fechas permitido: desde hace 2 semanas hasta hoy (sin fechas futuras)
+  const hoy = new Date().toISOString().split('T')[0];
+  const fechaMinima = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+
   useEffect(() => {
     api.get('/cursos').then(res => {
       const misCursos = res.data.filter(c => c.id_profesor == id_profesor);
@@ -43,6 +47,9 @@ export default function Asistencias() {
   };
 
   const cerrarLista = async () => {
+    if (!fecha) { setMensaje('Tenés que seleccionar una fecha para cerrar la lista.'); return; }
+    if (fecha > hoy) { setMensaje('No se puede cerrar una lista de una fecha futura.'); return; }
+    if (fecha < fechaMinima) { setMensaje('Solo se pueden cerrar listas de las últimas dos semanas.'); return; }
     const ok = await confirm({
       titulo: 'Cerrar lista de asistencia',
       mensaje: 'Una vez cerrada no vas a poder modificar la asistencia de este día. La planilla quedará disponible para secretaría.',
@@ -68,7 +75,8 @@ export default function Asistencias() {
           {cursos.map(c => <option key={c.id_curso} value={c.id_curso}>{c.nombre}</option>)}
         </select>
         <input type="date" className="border p-2 rounded flex-1 min-w-[140px]"
-          value={fecha} onChange={e => setFecha(e.target.value)} />
+          value={fecha} min={fechaMinima} max={hoy}
+          onChange={e => { if (e.target.value) setFecha(e.target.value); }} />
         {cerrada && (
           <span className="bg-gray-200 text-gray-700 px-3 py-1 rounded text-sm font-semibold">
             Lista cerrada

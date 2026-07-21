@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import { validarTexto, validarMonto, validarSeleccion } from '../utils/validaciones';
+import { DIAS, formatearHorario, parsearHorario } from '../utils/horario';
 import { usePaginacion } from '../hooks/usePaginacion';
 import Paginacion from '../components/Paginacion';
 import { useConfirm } from '../components/ConfirmProvider';
@@ -14,6 +15,8 @@ export default function CursoDetalle() {
   const [alumnos, setAlumnos] = useState([]);
   const [editando, setEditando] = useState(false);
   const [form, setForm] = useState({});
+  const [diasSel, setDiasSel] = useState([]);
+  const [hora, setHora] = useState('');
   const [profesores, setProfesores] = useState([]);
   const [errores, setErrores] = useState({});
   const [filtro, setFiltro] = useState('');
@@ -26,10 +29,12 @@ export default function CursoDetalle() {
       setForm({
         nombre: res.data.nombre,
         nivel: res.data.nivel,
-        horario: res.data.horario,
         cuota_mensual: res.data.cuota_mensual,
         id_profesor: res.data.id_profesor
       });
+      const { dias, hora } = parsearHorario(res.data.horario);
+      setDiasSel(dias);
+      setHora(hora);
     });
     api.get(`/cursos/${id}/alumnos`).then(res => setAlumnos(res.data));
     api.get('/profesores').then(res => setProfesores(res.data));
@@ -37,18 +42,20 @@ export default function CursoDetalle() {
 
   const handleChange = e => setForm({ ...form, [e.target.name]: e.target.value });
 
+  const toggleDia = (d) => setDiasSel(prev => prev.includes(d) ? prev.filter(x => x !== d) : [...prev, d]);
+
   const handleGuardar = async () => {
     const nuevosErrores = {
       nombre: validarTexto(form.nombre, 'nombre'),
       nivel: validarTexto(form.nivel, 'nivel'),
-      horario: validarTexto(form.horario, 'horario'),
+      horario: (diasSel.length === 0 || !hora) ? 'Elegí al menos un día y un horario' : null,
       cuota_mensual: validarMonto(form.cuota_mensual, 'cuota mensual'),
       id_profesor: validarSeleccion(form.id_profesor, 'profesor')
     };
     setErrores(nuevosErrores);
     if (Object.values(nuevosErrores).some(Boolean)) return;
     try {
-      await api.put(`/cursos/${id}`, form);
+      await api.put(`/cursos/${id}`, { ...form, horario: formatearHorario(diasSel, hora) });
       const res = await api.get(`/cursos/${id}`);
       setCurso(res.data);
       setEditando(false);
@@ -153,9 +160,18 @@ export default function CursoDetalle() {
               {errores.nivel && <p className="text-red-500 text-xs mt-1">{errores.nivel}</p>}
             </div>
             <div>
-              <label className="block text-sm font-semibold mb-1">Horario</label>
-              <input name="horario" value={form.horario} onChange={handleChange}
-                className={claseInput('horario')} />
+              <label className="block text-sm font-semibold mb-1">Días de la clase</label>
+              <div className="flex flex-wrap gap-2">
+                {DIAS.map(d => (
+                  <button type="button" key={d} onClick={() => toggleDia(d)}
+                    className={`px-3 py-1.5 rounded text-sm border transition-colors ${diasSel.includes(d) ? 'bg-blue-800 text-white border-blue-800' : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'}`}>
+                    {d}
+                  </button>
+                ))}
+              </div>
+              <label className="block text-sm font-semibold mb-1 mt-3">Horario</label>
+              <input type="time" value={hora} onChange={e => setHora(e.target.value)}
+                className={`border p-2 rounded ${errores.horario ? 'border-red-500' : ''}`} />
               {errores.horario && <p className="text-red-500 text-xs mt-1">{errores.horario}</p>}
             </div>
             <div>
@@ -169,7 +185,7 @@ export default function CursoDetalle() {
               <select name="id_profesor" value={form.id_profesor || ''} onChange={handleChange}
                 className={claseInput('id_profesor')}>
                 <option value="">Sin asignar</option>
-                {profesores.map(p => (
+                {profesores.filter(p => p.estado === 'activo').map(p => (
                   <option key={p.id_profesor} value={p.id_profesor}>
                     {p.nombre} {p.apellido}
                   </option>

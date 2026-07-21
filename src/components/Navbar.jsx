@@ -43,7 +43,7 @@ export default function Navbar() {
   return (
     <nav className="bg-blue-800 text-white print:hidden">
       <div className="px-4 md:px-6 py-4 flex justify-between items-center gap-4">
-        <Link to="/alumnos" className="font-bold text-lg flex-shrink-0">Global English</Link>
+        <Link to={rol === 'profesor' ? '/asistencias' : '/alumnos'} className="font-bold text-lg flex-shrink-0">Global English</Link>
 
         {/* Links de escritorio */}
         <div className="hidden md:flex gap-4 items-center flex-wrap">

@@ -2,12 +2,15 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import { validarTexto, validarMonto, validarSeleccion } from '../utils/validaciones';
+import { DIAS, formatearHorario } from '../utils/horario';
 
 export default function CrearCurso() {
   const [profesores, setProfesores] = useState([]);
   const [form, setForm] = useState({
-    nombre: '', nivel: '', horario: '', cuota_mensual: '', id_profesor: ''
+    nombre: '', nivel: '', cuota_mensual: '', id_profesor: ''
   });
+  const [diasSel, setDiasSel] = useState([]);
+  const [hora, setHora] = useState('');
   const [errores, setErrores] = useState({});
   const [exito, setExito] = useState('');
   const [error, setError] = useState('');
@@ -19,10 +22,12 @@ export default function CrearCurso() {
 
   const handleChange = e => setForm({ ...form, [e.target.name]: e.target.value });
 
+  const toggleDia = (d) => setDiasSel(prev => prev.includes(d) ? prev.filter(x => x !== d) : [...prev, d]);
+
   const validar = () => ({
     nombre: validarTexto(form.nombre, 'nombre'),
     nivel: validarTexto(form.nivel, 'nivel'),
-    horario: validarTexto(form.horario, 'horario'),
+    horario: (diasSel.length === 0 || !hora) ? 'Elegí al menos un día y un horario' : null,
     cuota_mensual: validarMonto(form.cuota_mensual, 'cuota mensual'),
     id_profesor: validarSeleccion(form.id_profesor, 'profesor')
   });
@@ -35,7 +40,7 @@ export default function CrearCurso() {
       return;
     }
     try {
-      await api.post('/cursos', form);
+      await api.post('/cursos', { ...form, horario: formatearHorario(diasSel, hora) });
       setExito('Curso creado correctamente');
       setError('');
       setTimeout(() => navigate('/alumnos'), 1500);
@@ -68,9 +73,18 @@ export default function CrearCurso() {
           {errores.nivel && <p className="text-red-500 text-xs mt-1">{errores.nivel}</p>}
         </div>
         <div>
-          <label className="block text-sm font-semibold mb-1">Horario</label>
-          <input name="horario" className={claseInput('horario')}
-            placeholder="Ej: Lunes y Miércoles 18:00hs" onChange={handleChange} />
+          <label className="block text-sm font-semibold mb-1">Días de la clase</label>
+          <div className="flex flex-wrap gap-2">
+            {DIAS.map(d => (
+              <button type="button" key={d} onClick={() => toggleDia(d)}
+                className={`px-3 py-1.5 rounded text-sm border transition-colors ${diasSel.includes(d) ? 'bg-blue-800 text-white border-blue-800' : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'}`}>
+                {d}
+              </button>
+            ))}
+          </div>
+          <label className="block text-sm font-semibold mb-1 mt-3">Horario</label>
+          <input type="time" value={hora} onChange={e => setHora(e.target.value)}
+            className={`border p-2 rounded ${errores.horario ? 'border-red-500' : ''}`} />
           {errores.horario && <p className="text-red-500 text-xs mt-1">{errores.horario}</p>}
         </div>
         <div>
@@ -83,7 +97,7 @@ export default function CrearCurso() {
           <label className="block text-sm font-semibold mb-1">Profesor</label>
           <select name="id_profesor" className={claseInput('id_profesor')} onChange={handleChange}>
             <option value="">Seleccioná un profesor</option>
-            {profesores.map(p => (
+            {profesores.filter(p => p.estado === 'activo').map(p => (
               <option key={p.id_profesor} value={p.id_profesor}>
                 {p.nombre} {p.apellido}
               </option>
